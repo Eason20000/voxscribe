@@ -62,4 +62,7 @@
     <string name="descr_punctuation_key_period">Lisa punkt</string>
     <string name="descr_punctuation_key_question">Lisa küsimärk</string>
     <string name="descr_punctuation_key_exclamation">Lisa hüüumärk</string>
+    <string name="pref_panel_gestures_title">Viipa ja topeltklõpsa</string>
+    <string name="pref_panel_gestures_summary_enabled">Kursori liigutamiseks viipa külgsuunas üle ekraani. Uue rea lisamiseks topeltklõpsa ribal.</string>
+    <string name="pref_panel_gestures_summary_disabled">Ribal viipamine ja topeltklõpsamine ei tee midagi.</string>
 </resources>
