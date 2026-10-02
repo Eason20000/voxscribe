@@ -8,7 +8,7 @@ README
 
 Voxscribe is an offline voice-input keyboard (input method) for Android. Hold the mic button to record; your speech is transcribed entirely on-device with [whisper.cpp](https://github.com/ggerganov/whisper.cpp) using a Whisper model file you supply yourself, and the result is written into the focused text field.
 
-Voxscribe is free software. It is published under the [MIT open source license](https://opensource.org/licenses/MIT).
+Voxscribe is free software. It is published under the [MIT open source license](https://opensource.org/licenses/MIT). Want to help? Please check out the notes in [CONTRIBUTE.md](https://codeberg.org/y20k/voxscribe/src/branch/main/CONTRIBUTE.md) first.
 
 ## Setup
 Voxscribe does not ship a speech model. You download one yourself and point the app at it.
