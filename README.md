@@ -46,5 +46,12 @@ git clone --recurse-submodules https://codeberg.org/y20k/voxscribe.git
 
 If you already cloned without them, run `git submodule update --init` once inside the project. A plain source archive (ZIP) does not include the submodule, and the native build then fails with a missing `external/whisper.cpp/CMakeLists.txt`. Building also needs the Android NDK and CMake, which Android Studio installs on first sync.
 
+## Verify APK
+APKs published on Codeberg Releases are signed with the following certificate.
+
+```
+SHA-256: 61:05:14:5F:84:E5:CB:D6:97:F0:F6:E1:2C:97:77:04:2E:9B:2D:B6:67:A7:FF:0D:A4:12:F6:74:35:31:6D:D8
+```
+
 ## Screenshots
 [<img src="https://codeberg.org/y20k/voxscribe/raw/branch/main/metadata/en-US/images/phoneScreenshots/01.png" width="240">](https://codeberg.org/y20k/voxscribe/raw/branch/main/metadata/en-US/images/phoneScreenshots/01.png) [<img src="https://codeberg.org/y20k/voxscribe/raw/branch/main/metadata/en-US/images/phoneScreenshots/02.png" width="240">](https://codeberg.org/y20k/voxscribe/raw/branch/main/metadata/en-US/images/phoneScreenshots/02.png) [<img src="https://codeberg.org/y20k/voxscribe/raw/branch/main/metadata/en-US/images/phoneScreenshots/03.png" width="240">](https://codeberg.org/y20k/voxscribe/raw/branch/main/metadata/en-US/images/phoneScreenshots/03.png)
