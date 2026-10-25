@@ -16,6 +16,7 @@ android {
         targetSdk = 37
         versionCode = 5
         versionName = "1.0.4"
+        manifestPlaceholders["appLabel"] = "@string/app_name"
 
         externalNativeBuild {
             cmake {
@@ -55,6 +56,10 @@ android {
             optimization {
                 enable = true
             }
+        }
+        debug {
+            applicationIdSuffix = ".debug"
+            manifestPlaceholders["appLabel"] = "@string/app_name_debug"
         }
     }
     compileOptions {
