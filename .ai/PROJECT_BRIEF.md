@@ -196,7 +196,9 @@ No other third-party libraries. No Play Services, no analytics, no cloud.
   explicitly, since apksigner enables v1 by default and minSdk 29 never needs
   JAR signing; leaving it on adds a MANIFEST.MF/.SF/.RSA trio the wizard-built
   releases never had. Aborts unless the certificate matches the pinned SHA-256.
-  Flavors: none.
+  Flavors: none. Debug installs beside release: `applicationIdSuffix ".debug"`,
+  label "Voxscribe (debug)" — app and keyboard service — via the `appLabel`
+  manifest placeholder (`app/src/debug/res/values/strings.xml`).
 
 ## Future work (V2 — noted, not planned)
 
