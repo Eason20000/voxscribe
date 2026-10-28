@@ -42,7 +42,7 @@
     <!-- model / permission warning banner (P7.2/P7.3): full-width tappable row at the top of the panel;
          the tap action is set per state (permission vs. model) in VoiceInputService -->
     <LinearLayout
-        android:id="@+id/model_warning_view"
+        android:id="@+id/warning_banner"
         android:layout_width="0dp"
         android:layout_height="wrap_content"
         android:background="?attr/selectableItemBackground"
@@ -59,14 +59,14 @@
         tools:visibility="gone">
 
         <ImageView
-            android:id="@+id/model_warning_icon"
+            android:id="@+id/warning_icon"
             android:layout_width="24dp"
             android:layout_height="24dp"
             android:importantForAccessibility="no"
             android:src="@drawable/ic_warning_24" />
 
         <TextView
-            android:id="@+id/model_warning_text"
+            android:id="@+id/warning_text"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginStart="8dp"
@@ -84,7 +84,7 @@
         android:visibility="gone"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toBottomOf="@id/model_warning_view"
+        app:layout_constraintTop_toBottomOf="@id/warning_banner"
         app:selectionRequired="true"
         app:singleSelection="true"
         tools:visibility="visible">

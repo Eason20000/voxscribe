@@ -4,7 +4,7 @@
 
 <!-- One short paragraph: active task, next iteration, anything blocked. Read this first when resuming. -->
 
-Task `R: Survey 1 cleanup` active. P1.1–P1.2 done; next P1.3 (panel banner renamed to `warningBanner` / `warningText`).
+Task `R: Survey 1 cleanup` active. P1 done (P1.1–P1.3); next P2 — not planned in detail yet (`JOB_PLAN_TASK`).
 
 ## Open issues
 
@@ -31,6 +31,19 @@ Newest first.
     - `path/to/file`
 - Notes: decisions made, issues encountered, things to watch next time.
 -->
+
+### 2026-10-28 — Phase P1 complete
+- Outcome: done
+- Summary: `SettingsFragment` model checks on coroutines, `Handler` / `Looper` gone (S4); panel banner renamed to `warningBanner` / `warningText` (S7).
+- Open issues carried forward: none from P1 (swallowed mic press stays under Open issues, `B:` task after P4).
+
+### 2026-10-28 — P1.3 — Panel banner renamed to `warningBanner` / `warningText`
+- Outcome: done
+- Files changed:
+    - `app/src/main/res/layout/input_view.xml`
+    - `app/src/main/java/org/y20k/voxscribe/ui/InputViewLayoutHolder.kt`
+    - `app/src/main/java/org/y20k/voxscribe/VoiceInputService.kt`
+- Notes: ids `warning_banner` / `warning_icon` / `warning_text`; `showModelWarning()` and the layout comments kept — they name the content, not the view. Settings banner keeps `model_warning_*`, so `R.id.model_warning_text` still exists: a missed panel reference would compile — checked by grep. Emulator (debug IME in Settings search): no permission → permission text, tap → grant dialog; granted + valid model → no banner; `msf:99999` → model text, tap → settings. `am force-stop` drops the debug IME back to Gboard — re-`ime set` after a prefs edit.
 
 ### 2026-10-28 — P1.2 — `onModelPicked` in a coroutine; `Handler` / `Looper` out
 - Outcome: done

@@ -46,7 +46,7 @@ Accepted candidates S1–S4, S7 from `.ai/REFACTOR_SURVEY.md` (surveyed through 
         - Emulator: picking a non-model file (e.g. an APK in Downloads) → toast, previous model stays selected.
         - Emulator: picking the valid model → summary updates, no banner.
 
-- [ ] **P1.3 — The panel banner gets a neutral name: `warningBanner` / `warningText`, ids `warning_banner`, `warning_icon`, `warning_text`**
+- [x] **P1.3 — The panel banner gets a neutral name: `warningBanner` / `warningText`, ids `warning_banner`, `warning_icon`, `warning_text`**
     - Allowed files:
         - `app/src/main/java/org/y20k/voxscribe/ui/InputViewLayoutHolder.kt`
         - `app/src/main/res/layout/input_view.xml`

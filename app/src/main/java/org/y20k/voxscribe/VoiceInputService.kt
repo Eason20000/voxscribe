@@ -682,11 +682,11 @@ class VoiceInputService: InputMethodService () {
         if (!::layoutHolder.isInitialized) return
         if (hasRecordAudioPermission()) {
             // permission owns the banner; clear it here, then refreshModelState re-shows it if the model is unusable
-            layoutHolder.modelWarningView.visibility = View.GONE
+            layoutHolder.warningBanner.visibility = View.GONE
         } else {
-            layoutHolder.modelWarningText.setText(R.string.input_view_permission_denied)
+            layoutHolder.warningText.setText(R.string.input_view_permission_denied)
             setBannerClick { launchPermissionActivity() }
-            layoutHolder.modelWarningView.visibility = View.VISIBLE
+            layoutHolder.warningBanner.visibility = View.VISIBLE
         }
         applyRecordButtonState()
     }
@@ -704,7 +704,7 @@ class VoiceInputService: InputMethodService () {
             if (!hasRecordAudioPermission()) return@launch
             modelUsable = state == ModelHelper.ModelState.VALID
             if (modelUsable) {
-                layoutHolder.modelWarningView.visibility = View.GONE
+                layoutHolder.warningBanner.visibility = View.GONE
             } else {
                 showModelWarning()
             }
@@ -723,15 +723,15 @@ class VoiceInputService: InputMethodService () {
     /* Shows the invalid-model warning banner on the panel (tap opens settings) */
     private fun showModelWarning() {
         if (!::layoutHolder.isInitialized) return
-        layoutHolder.modelWarningText.setText(R.string.input_view_model_warning)
+        layoutHolder.warningText.setText(R.string.input_view_model_warning)
         setBannerClick { openSettings() }
-        layoutHolder.modelWarningView.visibility = View.VISIBLE
+        layoutHolder.warningBanner.visibility = View.VISIBLE
     }
 
 
     /* Sets the warning banner's tap action on the full-width banner container */
     private fun setBannerClick(action: () -> Unit) {
-        layoutHolder.modelWarningView.setOnClickListener { action() }
+        layoutHolder.warningBanner.setOnClickListener { action() }
     }
 
 

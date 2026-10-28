@@ -51,8 +51,8 @@ class InputViewLayoutHolder(context: Context) {
     val statusGroup: Group
     val statusText: TextView
     val noSpeechText: TextView
-    val modelWarningView: LinearLayout
-    val modelWarningText: TextView
+    val warningBanner: LinearLayout
+    val warningText: TextView
 
 
     /* Init: inflate through the themed input-view context and wire the views */
@@ -77,8 +77,8 @@ class InputViewLayoutHolder(context: Context) {
         statusGroup = rootView.findViewById(R.id.status_group)
         statusText = rootView.findViewById(R.id.status_text)
         noSpeechText = rootView.findViewById(R.id.no_speech_text)
-        modelWarningView = rootView.findViewById(R.id.model_warning_view)
-        modelWarningText = rootView.findViewById(R.id.model_warning_text)
+        warningBanner = rootView.findViewById(R.id.warning_banner)
+        warningText = rootView.findViewById(R.id.warning_text)
         // low on the screen the Extended-FAB's default elevation animator projects an oversized drop
         // shadow — clear it and keep the elevation flat (any lift also leaves a grey fill when disabled)
         recordButton.stateListAnimator = null
