@@ -4,7 +4,7 @@
 
 <!-- One short paragraph: active task, next iteration, anything blocked. Read this first when resuming. -->
 
-Task `R: Survey 1 cleanup` active. P1 done; P2.1–P2.3 done; next P2.4 (panel gestures; `onCreateInputView` only calls in order).
+Task `R: Survey 1 cleanup` active. P1–P2 done; P3 not yet planned (S2: one owner for the panel guard).
 
 ## Open issues
 
@@ -31,6 +31,17 @@ Newest first.
     - `path/to/file`
 - Notes: decisions made, issues encountered, things to watch next time.
 -->
+
+### 2026-10-28 — Phase P2 complete
+- Outcome: done
+- Summary: `onCreateInputView` split into seven `setup…()` functions (insets, panel buttons, space bar, backspace, language switcher, mic, panel gestures); it now only runs the opening steps and calls them in order (S1).
+- Open issues carried forward: none from P2 (swallowed mic press stays under Open issues, `B:` task after P4).
+
+### 2026-10-28 — P2.4 — Panel gestures out; `onCreateInputView` only calls in order
+- Outcome: done
+- Files changed:
+    - `app/src/main/java/org/y20k/voxscribe/VoiceInputService.kt`
+- Notes: `setupPanelGestures()` after `setupRecordButton()`; root listener and comments moved unchanged. `onCreateInputView` is now opening steps, banner comment, seven `setup…()` calls, `return`. Emulator (Messages compose, multi-line): swipe left → cursor 2 back; double tap → line break; swipes started on space, backspace and mic → cursor unchanged; gestures off → neither. Double tap via `input motionevent` needs a pause (~80 ms) before the second DOWN — back-to-back calls land under `GestureDetector`'s 40 ms minimum and don't count.
 
 ### 2026-10-28 — P2.3 — Push-to-talk mic out of `onCreateInputView`
 - Outcome: done

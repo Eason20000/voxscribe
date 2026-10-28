@@ -92,7 +92,7 @@ Each iteration moves one group of control wiring out of `onCreateInputView` into
         - Emulator: hold → recording state; release → transcription or no-speech feedback.
         - Emulator: without the permission, a tap opens the grant flow.
 
-- [ ] **P2.4 — Panel gestures get their own function; `onCreateInputView` only calls in order**
+- [x] **P2.4 — Panel gestures get their own function; `onCreateInputView` only calls in order**
     - Allowed files:
         - `app/src/main/java/org/y20k/voxscribe/VoiceInputService.kt`
     - Acceptance criteria:

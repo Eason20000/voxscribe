@@ -160,40 +160,7 @@ class VoiceInputService: InputMethodService () {
         // in refreshPermissionState()/refreshModelState() — permission takes priority, then the model
         setupLanguageSwitcherListener()
         setupRecordButton()
-        // cursor swipe: a horizontal drag across the panel's free background moves the insertion point,
-        // the way sliding along a soft keyboard's space bar does. The root only ever sees touches no
-        // control consumed, so every key keeps its own gesture untouched.
-        layoutHolder.rootView.setOnTouchListener { _, event ->
-            // gestures switched off in settings: claim nothing, so neither a swipe nor a double tap can start
-            if (!panelGesturesEnabled) {
-                false
-            } else {
-                // double tap: a line break where the field takes one. The detector reports, it never consumes —
-                // the branches below still decide the gesture, so a tap that turns into a drag stays a cursor swipe.
-                backgroundTapDetector.onTouchEvent(event)
-                when (event.actionMasked) {
-                    MotionEvent.ACTION_DOWN -> {
-                        cursorSwipePointerId = event.getPointerId(0)
-                        cursorSwipeAnchorX = event.x
-                        cursorSwipeStartY = event.y
-                        cursorSwipeActive = false
-                        // a non-clickable ConstraintLayout returns false from its own onTouchEvent, so the
-                        // listener has to claim the gesture here or none of the moves ever arrive
-                        true
-                    }
-                    MotionEvent.ACTION_MOVE -> {
-                        stepCursorOnSwipe(event)
-                        true
-                    }
-                    MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
-                        resetCursorSwipe()
-                        true
-                    }
-                    // any further finger is ignored: it neither starts a drag nor takes over one in flight
-                    else -> false
-                }
-            }
-        }
+        setupPanelGestures()
         return layoutHolder.rootView
     }
 
@@ -360,6 +327,45 @@ class VoiceInputService: InputMethodService () {
                     true
                 }
                 else -> false
+            }
+        }
+    }
+
+
+    /* Wires the panel background gestures: cursor swipe and double tap */
+    private fun setupPanelGestures() {
+        // cursor swipe: a horizontal drag across the panel's free background moves the insertion point,
+        // the way sliding along a soft keyboard's space bar does. The root only ever sees touches no
+        // control consumed, so every key keeps its own gesture untouched.
+        layoutHolder.rootView.setOnTouchListener { _, event ->
+            // gestures switched off in settings: claim nothing, so neither a swipe nor a double tap can start
+            if (!panelGesturesEnabled) {
+                false
+            } else {
+                // double tap: a line break where the field takes one. The detector reports, it never consumes —
+                // the branches below still decide the gesture, so a tap that turns into a drag stays a cursor swipe.
+                backgroundTapDetector.onTouchEvent(event)
+                when (event.actionMasked) {
+                    MotionEvent.ACTION_DOWN -> {
+                        cursorSwipePointerId = event.getPointerId(0)
+                        cursorSwipeAnchorX = event.x
+                        cursorSwipeStartY = event.y
+                        cursorSwipeActive = false
+                        // a non-clickable ConstraintLayout returns false from its own onTouchEvent, so the
+                        // listener has to claim the gesture here or none of the moves ever arrive
+                        true
+                    }
+                    MotionEvent.ACTION_MOVE -> {
+                        stepCursorOnSwipe(event)
+                        true
+                    }
+                    MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
+                        resetCursorSwipe()
+                        true
+                    }
+                    // any further finger is ignored: it neither starts a drag nor takes over one in flight
+                    else -> false
+                }
             }
         }
     }
