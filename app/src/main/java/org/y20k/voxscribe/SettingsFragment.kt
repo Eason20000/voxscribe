@@ -32,6 +32,7 @@ import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.result.ActivityResultLauncher
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.lifecycle.lifecycleScope
 import androidx.preference.ListPreference
 import androidx.preference.Preference
 import androidx.preference.PreferenceCategory
@@ -39,6 +40,9 @@ import androidx.preference.PreferenceFragmentCompat
 import androidx.preference.SwitchPreferenceCompat
 import com.google.android.material.color.DynamicColors
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import org.y20k.voxscribe.helpers.AppThemeHelper
 import org.y20k.voxscribe.helpers.ModelHelper
 import org.y20k.voxscribe.helpers.PreferencesHelper
@@ -322,12 +326,10 @@ class SettingsFragment: PreferenceFragmentCompat () {
     /* Checks the stored model off the main thread and updates the warning banner with the result */
     private fun refreshModelState() {
         val context = requireContext().applicationContext
-        Thread {
-            val state: ModelHelper.ModelState = ModelHelper.checkModel(context)
-            mainHandler.post {
-                if (isAdded) applyModelState(state)
-            }
-        }.start()
+        viewLifecycleOwner.lifecycleScope.launch {
+            val state: ModelHelper.ModelState = withContext(Dispatchers.IO) { ModelHelper.checkModel(context) }
+            applyModelState(state)
+        }
     }
 
     /* Shows or hides the warning banner and sets a message matching the model's problem */

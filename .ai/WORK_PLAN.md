@@ -30,7 +30,7 @@ Accepted candidates S1–S4, S7 from `.ai/REFACTOR_SURVEY.md` (surveyed through 
 
 #### Phase P1 — Small cleanups
 
-- [ ] **P1.1 — `refreshModelState` checks the model in a coroutine instead of `Thread` + `Handler`**
+- [x] **P1.1 — `refreshModelState` checks the model in a coroutine instead of `Thread` + `Handler`**
     - Allowed files:
         - `app/src/main/java/org/y20k/voxscribe/SettingsFragment.kt`
     - Acceptance criteria:
