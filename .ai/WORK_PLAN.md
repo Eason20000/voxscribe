@@ -38,7 +38,7 @@ Accepted candidates S1–S4, S7 from `.ai/REFACTOR_SURVEY.md` (surveyed through 
         - Emulator: valid model → no banner, summary names the file.
         - Emulator: model file renamed in Downloads (renamed back afterwards) → on return, "unreadable" banner and "invalid" summary.
 
-- [ ] **P1.2 — `onModelPicked` validates in a coroutine; `Handler` / `Looper` leave the fragment**
+- [x] **P1.2 — `onModelPicked` validates in a coroutine; `Handler` / `Looper` leave the fragment**
     - Allowed files:
         - `app/src/main/java/org/y20k/voxscribe/SettingsFragment.kt`
     - Acceptance criteria:

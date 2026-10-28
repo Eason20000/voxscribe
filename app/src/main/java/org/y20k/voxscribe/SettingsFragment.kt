@@ -22,8 +22,6 @@ import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
-import android.os.Handler
-import android.os.Looper
 import android.provider.OpenableColumns
 import android.provider.Settings
 import android.view.View
@@ -60,9 +58,6 @@ class SettingsFragment: PreferenceFragmentCompat () {
     /* The warning banner (hosted in the activity layout) shown when no usable model is selected */
     private var warningBanner: View? = null
     private var warningText: TextView? = null
-
-    /* Posts model-validity results from the background check back to the main thread */
-    private val mainHandler = Handler(Looper.getMainLooper())
 
     /* Launches the Storage Access Framework picker for the Whisper model file */
     private val modelPickerLauncher: ActivityResultLauncher<Array<String>> =
@@ -366,19 +361,16 @@ class SettingsFragment: PreferenceFragmentCompat () {
     /* Handles a model file picked via SAF: validates it off the main thread, then either stores it or rejects it (keeping the previous model) */
     private fun onModelPicked(uri: Uri) {
         val context = requireContext().applicationContext
-        Thread {
-            val state: ModelHelper.ModelState = ModelHelper.checkModel(context, uri)
-            mainHandler.post {
-                if (!isAdded) return@post
-                if (state == ModelHelper.ModelState.VALID) {
-                    storeModel(uri)
-                } else {
-                    // a non-model file is never saved — the previously selected model (if any) stays put
-                    Toast.makeText(context, R.string.toast_model_invalid, Toast.LENGTH_SHORT).show()
-                }
-                refreshModelState()
+        viewLifecycleOwner.lifecycleScope.launch {
+            val state: ModelHelper.ModelState = withContext(Dispatchers.IO) { ModelHelper.checkModel(context, uri) }
+            if (state == ModelHelper.ModelState.VALID) {
+                storeModel(uri)
+            } else {
+                // a non-model file is never saved — the previously selected model (if any) stays put
+                Toast.makeText(context, R.string.toast_model_invalid, Toast.LENGTH_SHORT).show()
             }
-        }.start()
+            refreshModelState()
+        }
     }
 
     /* Persists read access to a validated model file and stores its URI + display name */

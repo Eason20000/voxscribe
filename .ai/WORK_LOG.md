@@ -4,7 +4,7 @@
 
 <!-- One short paragraph: active task, next iteration, anything blocked. Read this first when resuming. -->
 
-Task `R: Survey 1 cleanup` active. P1.1 done; next P1.2 (`onModelPicked` in a coroutine, `Handler`/`Looper` out).
+Task `R: Survey 1 cleanup` active. P1.1–P1.2 done; next P1.3 (panel banner renamed to `warningBanner` / `warningText`).
 
 ## Open issues
 
@@ -31,6 +31,12 @@ Newest first.
     - `path/to/file`
 - Notes: decisions made, issues encountered, things to watch next time.
 -->
+
+### 2026-10-28 — P1.2 — `onModelPicked` in a coroutine; `Handler` / `Looper` out
+- Outcome: done
+- Files changed:
+    - `app/src/main/java/org/y20k/voxscribe/SettingsFragment.kt`
+- Notes: same pattern as P1.1; `mainHandler` field and `Handler` / `Looper` imports removed, `return@post` early return gone with it. Emulator: APK picked → toast, stored model unchanged (`msf:21`); valid model picked → stored, no banner. Summary update not visible — the re-picked model was the stored one.
 
 ### 2026-10-28 — P1.1 — `refreshModelState` in a coroutine
 - Outcome: done
