@@ -84,7 +84,7 @@ Each iteration moves one group of control wiring out of `onCreateInputView` into
         - Emulator: space tap → space; hold → popup, slide to "?" and release → "?"; release without a selection → nothing typed.
         - Emulator: backspace tap → one character deleted; hold → word by word until release.
 
-- [ ] **P2.3 — The push-to-talk mic gets its own function**
+- [x] **P2.3 — The push-to-talk mic gets its own function**
     - Allowed files:
         - `app/src/main/java/org/y20k/voxscribe/VoiceInputService.kt`
     - Acceptance criteria:

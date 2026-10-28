@@ -159,31 +159,7 @@ class VoiceInputService: InputMethodService () {
         // the warning banner's click target is state-dependent (permission vs. model) and is set per state
         // in refreshPermissionState()/refreshModelState() — permission takes priority, then the model
         setupLanguageSwitcherListener()
-        // push-to-talk: hold the mic to record, release to stop and hand the samples off
-        layoutHolder.recordButton.setOnTouchListener { view, event ->
-            when (event.actionMasked) {
-                MotionEvent.ACTION_DOWN -> {
-                    // consuming the event skips the button's own onTouchEvent, so drive its pressed/ripple visual by hand
-                    view.drawableHotspotChanged(event.x, event.y)
-                    view.isPressed = true
-                    // the mic is disabled without the permission, but re-check at action time: a mid-session
-                    // revoke while the panel stays shown is not caught by onWindowShown
-                    if (hasRecordAudioPermission()) {
-                        startRecording()
-                    } else {
-                        launchPermissionActivity()
-                    }
-                    true
-                }
-                MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
-                    view.isPressed = false
-                    view.performClick() // accompany the touch handling with the accessibility click
-                    stopRecording()
-                    true
-                }
-                else -> false
-            }
-        }
+        setupRecordButton()
         // cursor swipe: a horizontal drag across the panel's free background moves the insertion point,
         // the way sliding along a soft keyboard's space bar does. The root only ever sees touches no
         // control consumed, so every key keeps its own gesture untouched.
@@ -355,6 +331,36 @@ class VoiceInputService: InputMethodService () {
                 MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> stopWordDelete()
             }
             false
+        }
+    }
+
+
+    /* Wires the push-to-talk mic */
+    private fun setupRecordButton() {
+        // push-to-talk: hold the mic to record, release to stop and hand the samples off
+        layoutHolder.recordButton.setOnTouchListener { view, event ->
+            when (event.actionMasked) {
+                MotionEvent.ACTION_DOWN -> {
+                    // consuming the event skips the button's own onTouchEvent, so drive its pressed/ripple visual by hand
+                    view.drawableHotspotChanged(event.x, event.y)
+                    view.isPressed = true
+                    // the mic is disabled without the permission, but re-check at action time: a mid-session
+                    // revoke while the panel stays shown is not caught by onWindowShown
+                    if (hasRecordAudioPermission()) {
+                        startRecording()
+                    } else {
+                        launchPermissionActivity()
+                    }
+                    true
+                }
+                MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
+                    view.isPressed = false
+                    view.performClick() // accompany the touch handling with the accessibility click
+                    stopRecording()
+                    true
+                }
+                else -> false
+            }
         }
     }
 

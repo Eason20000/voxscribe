@@ -4,7 +4,7 @@
 
 <!-- One short paragraph: active task, next iteration, anything blocked. Read this first when resuming. -->
 
-Task `R: Survey 1 cleanup` active. P1 done; P2.1–P2.2 done; next P2.3 (push-to-talk mic).
+Task `R: Survey 1 cleanup` active. P1 done; P2.1–P2.3 done; next P2.4 (panel gestures; `onCreateInputView` only calls in order).
 
 ## Open issues
 
@@ -31,6 +31,12 @@ Newest first.
     - `path/to/file`
 - Notes: decisions made, issues encountered, things to watch next time.
 -->
+
+### 2026-10-28 — P2.3 — Push-to-talk mic out of `onCreateInputView`
+- Outcome: done
+- Files changed:
+    - `app/src/main/java/org/y20k/voxscribe/VoiceInputService.kt`
+- Notes: `setupRecordButton()` after `setupBackspace()`, called right after `setupLanguageSwitcherListener()`; listener and comments moved unchanged. Plan's "no permission → tap opens grant flow" is unreachable: the mic is disabled without the permission and a disabled view gets no touch-listener calls; the listener's `launchPermissionActivity()` branch only covers a mid-session revoke, which `pm revoke` can't produce (it kills the app). Checked instead (y20k's choice): mic greyed, tap does nothing, banner offers the grant. Emulator: 2 s hold → countdown + system mic indicator, 36 864 samples; release → empty transcript, "Nothing recognized".
 
 ### 2026-10-28 — P2.2 — Space bar and backspace out of `onCreateInputView`
 - Outcome: done
