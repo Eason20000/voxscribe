@@ -14,7 +14,7 @@ Accepted candidates S1–S4, S7 from `.ai/REFACTOR_SURVEY.md` (surveyed through 
 |-------|------|-------------|------------|
 | P1    | Small cleanups | S4: `SettingsFragment.refreshModelState` / `onModelPicked` from `Thread` + `Handler` to coroutines. S7: rename the `modelWarning*` banner, which also carries the permission warning (`InputViewLayoutHolder`, `input_view.xml`, call sites). | — |
 | P2    | Split `onCreateInputView` | S1: one function per control group; `onCreateInputView` only calls them in order. | P1 |
-| P3    | One owner for the panel guard | S2: the `if (!::layoutHolder.isInitialized) return` copied into 9 functions of `VoiceInputService` gets exactly one place. | P2 |
+| P3    | One owner for the panel guard | S2: the `if (!::layoutHolder.isInitialized) return` copied into 11 functions of `VoiceInputService` (9 early returns, 2 inline) gets exactly one place. | P2 |
 | P4    | `VoiceInputService` without early returns | S3, part 1: remaining mid-function `return`s in `VoiceInputService` become `if` / `else if`. | P3 |
 | P5    | Remaining files without early returns | S3, part 2: `WhisperBridge`, `SettingsFragment`, `PermissionActivity`, `ModelHelper`, `RecorderHelper`. | P1, P4 |
 
@@ -99,6 +99,41 @@ Each iteration moves one group of control wiring out of `onCreateInputView` into
         - `setupPanelGestures()` holds the root touch listener; `onCreateInputView` keeps only the opening steps, the banner comment, the `setup…()` calls in today's order and the `return`.
         - Emulator: horizontal swipe on the panel background moves the cursor; double tap inserts a line break; gestures off in settings → neither.
         - Emulator: a swipe started on a control (mic, space, backspace) does not move the cursor.
+
+#### Phase P3 — One owner for the panel guard
+
+One small private function owns the `layoutHolder` check and runs a block only once the panel exists. The 9 early-return functions move their whole body under it unchanged; `hideNoSpeechFeedback` and `hidePunctuationRow` move only their view line — their cleanup keeps running without a panel. Everything the guard skips today stays skipped (incl. `transcribing` in `showBusyState`, favourites and `activeLanguageCode` in `configureLanguageSwitcher`, the model check in `refreshModelState`). Early returns left inside `configureLanguageSwitcher` and `refreshModelState` are P4's.
+
+| ID | Goal | Allowed files | Acceptance criteria (short) |
+|----|------|---------------|-----------------------------|
+| P3.1 | Guard function exists; recording, busy and no-speech functions use it | `VoiceInputService.kt` | Hold/release, busy state, "Nothing recognized" unchanged; cold start unchanged |
+| P3.2 | Punctuation popup and language switcher use it | `VoiceInputService.kt` | Popup show/hide, language labels and choice across show/hide unchanged |
+| P3.3 | Banner and mic state use it; no `isInitialized` check left outside it | `VoiceInputService.kt` | Permission banner, model banner, mic enabled state unchanged; rotation mid-panel unchanged |
+
+- [ ] **P3.1 — The guard function exists; recording, busy and no-speech functions use it**
+    - Allowed files:
+        - `app/src/main/java/org/y20k/voxscribe/VoiceInputService.kt`
+    - Acceptance criteria:
+        - `showRecordingState`, `showBusyState`, `showNoSpeechFeedback` and the view line of `hideNoSpeechFeedback` run under the guard function; no own `isInitialized` check left in them.
+        - Emulator: cold start (force-stop the app, open a field) → panel shows, no crash.
+        - Emulator: hold the mic → recording state; release → busy state, then "Nothing recognized", which auto-hides.
+        - Emulator: switch fields while "Nothing recognized" shows → the hint is gone in the new field.
+
+- [ ] **P3.2 — Punctuation popup and language switcher use the guard function**
+    - Allowed files:
+        - `app/src/main/java/org/y20k/voxscribe/VoiceInputService.kt`
+    - Acceptance criteria:
+        - `showPunctuationRow`, the view line of `hidePunctuationRow` and `configureLanguageSwitcher` run under the guard function.
+        - Emulator: hold space → popup; release → hidden; leave the field while holding → hidden.
+        - Emulator: favourite-languages mode → labels follow settings, DE stays checked across hide/show; auto mode → switcher hidden.
+
+- [ ] **P3.3 — Banner and mic state use the guard function; no other `isInitialized` check left**
+    - Allowed files:
+        - `app/src/main/java/org/y20k/voxscribe/VoiceInputService.kt`
+    - Acceptance criteria:
+        - `refreshPermissionState`, `refreshModelState`, `applyRecordButtonState` and `showModelWarning` run under the guard function; the guard function holds the file's only `isInitialized` check.
+        - Emulator: no permission → permission banner, mic disabled; permission + unusable model (`msf:99999` in the debug prefs) → model banner, mic disabled; valid model → no banner, mic enabled.
+        - Emulator: rotate with the panel shown → rebuilt panel with the right banner and mic state.
 
 ---
 

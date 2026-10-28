@@ -4,7 +4,7 @@
 
 <!-- One short paragraph: active task, next iteration, anything blocked. Read this first when resuming. -->
 
-Task `R: Survey 1 cleanup` active. P1–P2 done; P3 not yet planned (S2: one owner for the panel guard).
+Task `R: Survey 1 cleanup` active. P1–P2 done; P3 planned (P3.1–P3.3); next P3.1 (guard function + recording/busy/no-speech).
 
 ## Open issues
 
