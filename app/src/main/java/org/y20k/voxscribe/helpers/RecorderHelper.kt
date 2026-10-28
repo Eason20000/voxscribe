@@ -49,25 +49,29 @@ object RecorderHelper {
     private val recorderScope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
 
-    /* Recorded PCM chunks, filled by the read loop and drained on stop; reset at the start of each recording */
-    private var recordedChunks: MutableList<ShortArray> = mutableListOf()
+    /* One recording — its own stop flag, chunk list and read loop, so a stale loop can never feed a newer recording */
+    private class Capture {
+        /* Cleared by the main thread (stop/cancel) or by the read loop on error — @Volatile publishes the stop signal */
+        @Volatile var active: Boolean = true
+        /* Recorded PCM chunks, filled by the read loop and drained on stop after the loop has been joined */
+        val chunks: MutableList<ShortArray> = mutableListOf()
+        /* The running read loop; joined on stop */
+        var job: Job? = null
+    }
 
-    /* The running read loop; joined on stop */
-    private var recordingJob: Job? = null
-
-    /* Written by the main thread (start/stop/cancel) and read by the read loop — @Volatile publishes the stop signal */
-    @Volatile private var recording: Boolean = false
+    /* The current recording — read and written on the main thread only */
+    private var capture: Capture? = null
 
 
     /* Whether a recording is currently in progress */
-    val isRecording: Boolean get() = recording
+    val isRecording: Boolean get() = capture?.active == true
 
 
     /* Starts capturing microphone audio — returns false if the recorder cannot be initialized */
     // callers must already hold RECORD_AUDIO (the mic button is gated on it); the recorder never requests the permission
     @SuppressLint("MissingPermission")
     fun start(): Boolean {
-        if (recording) return true
+        if (isRecording) return true
         val minBufferSize: Int = AudioRecord.getMinBufferSize(SAMPLE_RATE, CHANNEL_CONFIG, AUDIO_FORMAT)
         if (minBufferSize <= 0) {
             Log.e(TAG, "Unable to start recording: invalid minimum buffer size ($minBufferSize).")
@@ -86,27 +90,27 @@ object RecorderHelper {
             record.release()
             return false
         }
-        recordedChunks = mutableListOf()
-        recording = true
+        val newCapture = Capture()
+        capture = newCapture
         record.startRecording()
         // read on the IO dispatcher; the loop owns the recorder and releases it when it exits (stop, cancel, or error)
-        recordingJob = recorderScope.launch { readLoop(record, minBufferSize / 2) }
+        newCapture.job = recorderScope.launch { readLoop(record, minBufferSize / 2, newCapture) }
         return true
     }
 
 
     /* Reads PCM 16-bit samples into memory until recording stops, then releases the recorder */
-    private fun readLoop(record: AudioRecord, chunkSize: Int) {
+    private fun readLoop(record: AudioRecord, chunkSize: Int, capture: Capture) {
         val startTime: Long = SystemClock.elapsedRealtime()
         val buffer = ShortArray(chunkSize)
         try {
-            while (recording) {
+            while (capture.active) {
                 val count: Int = record.read(buffer, 0, buffer.size)
                 if (count > 0) {
-                    recordedChunks.add(buffer.copyOf(count))
+                    capture.chunks.add(buffer.copyOf(count))
                 } else if (count < 0) {
                     Log.e(TAG, "AudioRecord read error ($count) — stopping.")
-                    recording = false
+                    capture.active = false
                 }
             }
         } finally {
@@ -119,10 +123,12 @@ object RecorderHelper {
 
     /* Stops recording and returns the captured audio as 16 kHz mono float samples */
     suspend fun stop(): FloatArray {
-        recording = false
-        recordingJob?.join()
-        recordingJob = null
-        val samples: FloatArray = drainToFloatArray()
+        // detach first — a start() while this waits for the loop gets a fresh capture and leaves this one alone
+        val stopping: Capture? = capture
+        capture = null
+        stopping?.active = false
+        stopping?.job?.join()
+        val samples: FloatArray = drainToFloatArray(stopping?.chunks ?: emptyList())
         Log.i(TAG, "Captured ${samples.size} samples.")
         return samples
     }
@@ -130,23 +136,22 @@ object RecorderHelper {
 
     /* Abandons an in-progress recording without returning samples (e.g. the input view is leaving) */
     fun cancel() {
-        recording = false
-        recordingJob = null
-        // the read loop exits on the next iteration and releases the recorder; the chunks are reset by the next start
+        capture?.active = false
+        capture = null
+        // the read loop exits on the next iteration and releases the recorder; its chunks are dropped with the capture
     }
 
 
     /* Concatenates the recorded PCM chunks into a single normalized float array — called after the read loop has stopped */
-    private fun drainToFloatArray(): FloatArray {
-        val total: Int = recordedChunks.sumOf { it.size }
+    private fun drainToFloatArray(chunks: List<ShortArray>): FloatArray {
+        val total: Int = chunks.sumOf { it.size }
         val samples = FloatArray(total)
         var index = 0
-        for (chunk in recordedChunks) {
+        for (chunk in chunks) {
             for (sample in chunk) {
                 samples[index++] = sample / PCM_16_BIT_PEAK
             }
         }
-        recordedChunks = mutableListOf()
         return samples
     }
 
