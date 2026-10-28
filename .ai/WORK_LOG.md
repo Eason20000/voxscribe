@@ -10,7 +10,7 @@ _None yet._
 
 <!-- Things noticed but out of scope, blockers, questions for future you. -->
 
-- _None._
+- 2026-10-28 — Swallowed mic press: a DOWN queued before `stopRecording`'s posted `stop()` runs hits `RecorderHelper.start()` while still "recording" → the held press records nothing. ~25 ms gap, adb-only so far. Fix = detach synchronously in `stopRecording`. Behaviour change, so out of `R: Survey 1 cleanup` — own `B:` task after P4.
 
 ## Decisions
 
