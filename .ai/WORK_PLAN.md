@@ -56,6 +56,50 @@ Accepted candidates S1–S4, S7 from `.ai/REFACTOR_SURVEY.md` (surveyed through 
         - Emulator: no mic permission → banner shows the permission text, tap opens the grant flow.
         - Emulator: permission but no usable model → model text, tap opens settings; valid model → no banner.
 
+#### Phase P2 — Split `onCreateInputView`
+
+Each iteration moves one group of control wiring out of `onCreateInputView` into its own `setup…()` function (naming as Transistor's `setupController` / `setupPlaybackControls`). Code and comments move unchanged; calls keep today's order. The opening steps (`abandonRecording`, `resetCursorSwipe`, `layoutHolder`, `inputViewThemeSignature`) and the banner comment ("tap action set per state") stay in `onCreateInputView`.
+
+| ID | Goal | Allowed files | Acceptance criteria (short) |
+|----|------|---------------|-----------------------------|
+| P2.1 | Insets, panel buttons, language-switcher listener out | `VoiceInputService.kt` | Bars padding, settings/keyboard buttons, language switch unchanged |
+| P2.2 | Space bar (incl. punctuation popup) and backspace out | `VoiceInputService.kt` | Space tap/hold/popup, backspace tap/hold unchanged |
+| P2.3 | Push-to-talk mic out | `VoiceInputService.kt` | Mic hold/release, no-permission tap unchanged |
+| P2.4 | Panel gestures out; `onCreateInputView` only calls in order | `VoiceInputService.kt` | Swipe, double tap, gestures-off unchanged; no listener left in `onCreateInputView` |
+
+- [ ] **P2.1 — Insets, panel buttons and the language-switcher listener get their own functions**
+    - Allowed files:
+        - `app/src/main/java/org/y20k/voxscribe/VoiceInputService.kt`
+    - Acceptance criteria:
+        - `setupWindowInsets()` (insets listener + attach listener), `setupPanelButtons()` (settings, keyboard), `setupLanguageSwitcherListener()` (button-checked listener) — called from `onCreateInputView` at the old position.
+        - Emulator: panel content sits above the navigation bar, also after a theme change in settings (rebuilt panel).
+        - Emulator: settings button opens settings; keyboard button switches back to the previous keyboard.
+        - Emulator: favourite-languages mode — tap DE, dictate → the active language follows the tap.
+
+- [ ] **P2.2 — Space bar and backspace get their own functions**
+    - Allowed files:
+        - `app/src/main/java/org/y20k/voxscribe/VoiceInputService.kt`
+    - Acceptance criteria:
+        - `setupSpaceBar()` (`punctuationKeys` list + click, long-click, touch listeners), `setupBackspace()` (click, long-click, touch listeners).
+        - Emulator: space tap → space; hold → popup, slide to "?" and release → "?"; release without a selection → nothing typed.
+        - Emulator: backspace tap → one character deleted; hold → word by word until release.
+
+- [ ] **P2.3 — The push-to-talk mic gets its own function**
+    - Allowed files:
+        - `app/src/main/java/org/y20k/voxscribe/VoiceInputService.kt`
+    - Acceptance criteria:
+        - `setupRecordButton()` holds the mic's touch listener.
+        - Emulator: hold → recording state; release → transcription or no-speech feedback.
+        - Emulator: without the permission, a tap opens the grant flow.
+
+- [ ] **P2.4 — Panel gestures get their own function; `onCreateInputView` only calls in order**
+    - Allowed files:
+        - `app/src/main/java/org/y20k/voxscribe/VoiceInputService.kt`
+    - Acceptance criteria:
+        - `setupPanelGestures()` holds the root touch listener; `onCreateInputView` keeps only the opening steps, the banner comment, the `setup…()` calls in today's order and the `return`.
+        - Emulator: horizontal swipe on the panel background moves the cursor; double tap inserts a line break; gestures off in settings → neither.
+        - Emulator: a swipe started on a control (mic, space, backspace) does not move the cursor.
+
 ---
 
 ## Archive

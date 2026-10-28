@@ -4,7 +4,7 @@
 
 <!-- One short paragraph: active task, next iteration, anything blocked. Read this first when resuming. -->
 
-Task `R: Survey 1 cleanup` active. P1 done (P1.1–P1.3); next P2 — not planned in detail yet (`JOB_PLAN_TASK`).
+Task `R: Survey 1 cleanup` active. P1 done; P2 planned (P2.1–P2.4); next P2.1 (insets, panel buttons, language-switcher listener).
 
 ## Open issues
 
