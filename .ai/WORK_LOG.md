@@ -4,7 +4,7 @@
 
 <!-- One short paragraph: active task, next iteration, anything blocked. Read this first when resuming. -->
 
-Task `R: Survey 1 cleanup` active. P1 done; P2.1 done; next P2.2 (space bar incl. punctuation popup, backspace).
+Task `R: Survey 1 cleanup` active. P1 done; P2.1–P2.2 done; next P2.3 (push-to-talk mic).
 
 ## Open issues
 
@@ -31,6 +31,12 @@ Newest first.
     - `path/to/file`
 - Notes: decisions made, issues encountered, things to watch next time.
 -->
+
+### 2026-10-28 — P2.2 — Space bar and backspace out of `onCreateInputView`
+- Outcome: done
+- Files changed:
+    - `app/src/main/java/org/y20k/voxscribe/VoiceInputService.kt`
+- Notes: `setupSpaceBar()` (incl. `punctuationKeys`) and `setupBackspace()` after `setupLanguageSwitcherListener()`, called right after `setupPanelButtons()`. `punctuationKeys` now fills after insets and panel buttons — safe, its only reader is `punctuationKeyAt()` during a touch. Emulator (Settings search, `motionevent` for holds): space tap → space; hold → popup; release in place → nothing; slide to "?" → `hello? ` (`commitPunctuation` swallows the space before, adds one after — unchanged); backspace tap → one character; 1.5 s hold → two words, stops on release.
 
 ### 2026-10-28 — P2.1 — Insets, panel buttons, language-switcher listener out of `onCreateInputView`
 - Outcome: done

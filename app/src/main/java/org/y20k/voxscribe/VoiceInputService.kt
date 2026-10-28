@@ -151,52 +151,11 @@ class VoiceInputService: InputMethodService () {
         // the service outlives the input view, so a rebuild would otherwise inherit a drag left in flight
         resetCursorSwipe()
         layoutHolder = InputViewLayoutHolder(this)
-        // the popup keys are hit-tested by hand while the space key is held — keep them in the order they sit in the row
-        punctuationKeys = listOf(
-            layoutHolder.punctuationCommaKey,
-            layoutHolder.punctuationPeriodKey,
-            layoutHolder.punctuationQuestionKey,
-            layoutHolder.punctuationExclamationKey
-        )
         setupWindowInsets()
         inputViewThemeSignature = currentThemeSignature()
         setupPanelButtons()
-        // space: a tap acts like a hardware space key
-        layoutHolder.spaceBarButton.setOnClickListener { sendDownUpKeyEvents(KeyEvent.KEYCODE_SPACE) }
-        // holding space opens the punctuation popup; returning true also swallows the pending click,
-        // so a hold never types a space on release — only a plain tap does
-        layoutHolder.spaceBarButton.setOnLongClickListener {
-            showPunctuationRow()
-            true
-        }
-        // watch the moves that pick a punctuation key and the release that ends a hold — not consuming
-        // keeps the key's own touch handling intact
-        layoutHolder.spaceBarButton.setOnTouchListener { view, event ->
-            when (event.actionMasked) {
-                MotionEvent.ACTION_MOVE -> selectPunctuationKey(punctuationKeyAt(view, event))
-                // the selection has to be read before hiding — hidePunctuationRow clears it
-                MotionEvent.ACTION_UP -> {
-                    commitPunctuation(selectedPunctuationKey)
-                    hidePunctuationRow()
-                }
-                // a cancelled gesture was taken away rather than finished: abandon it, commit nothing
-                MotionEvent.ACTION_CANCEL -> hidePunctuationRow()
-            }
-            false
-        }
-        // backspace: a tap acts like a hardware backspace, holding deletes word by word until release
-        layoutHolder.backspaceButton.setOnClickListener { sendDownUpKeyEvents(KeyEvent.KEYCODE_DEL) }
-        layoutHolder.backspaceButton.setOnLongClickListener {
-            startWordDelete()
-            true
-        }
-        // watch only for the release that ends a hold — not consuming keeps the button's own touch handling intact
-        layoutHolder.backspaceButton.setOnTouchListener { _, event ->
-            when (event.actionMasked) {
-                MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> stopWordDelete()
-            }
-            false
-        }
+        setupSpaceBar()
+        setupBackspace()
         // the warning banner's click target is state-dependent (permission vs. model) and is set per state
         // in refreshPermissionState()/refreshModelState() — permission takes priority, then the model
         setupLanguageSwitcherListener()
@@ -343,6 +302,59 @@ class VoiceInputService: InputMethodService () {
                     else -> activeLanguageCode
                 }
             }
+        }
+    }
+
+
+    /* Wires the space bar and its punctuation popup */
+    private fun setupSpaceBar() {
+        // the popup keys are hit-tested by hand while the space key is held — keep them in the order they sit in the row
+        punctuationKeys = listOf(
+            layoutHolder.punctuationCommaKey,
+            layoutHolder.punctuationPeriodKey,
+            layoutHolder.punctuationQuestionKey,
+            layoutHolder.punctuationExclamationKey
+        )
+        // space: a tap acts like a hardware space key
+        layoutHolder.spaceBarButton.setOnClickListener { sendDownUpKeyEvents(KeyEvent.KEYCODE_SPACE) }
+        // holding space opens the punctuation popup; returning true also swallows the pending click,
+        // so a hold never types a space on release — only a plain tap does
+        layoutHolder.spaceBarButton.setOnLongClickListener {
+            showPunctuationRow()
+            true
+        }
+        // watch the moves that pick a punctuation key and the release that ends a hold — not consuming
+        // keeps the key's own touch handling intact
+        layoutHolder.spaceBarButton.setOnTouchListener { view, event ->
+            when (event.actionMasked) {
+                MotionEvent.ACTION_MOVE -> selectPunctuationKey(punctuationKeyAt(view, event))
+                // the selection has to be read before hiding — hidePunctuationRow clears it
+                MotionEvent.ACTION_UP -> {
+                    commitPunctuation(selectedPunctuationKey)
+                    hidePunctuationRow()
+                }
+                // a cancelled gesture was taken away rather than finished: abandon it, commit nothing
+                MotionEvent.ACTION_CANCEL -> hidePunctuationRow()
+            }
+            false
+        }
+    }
+
+
+    /* Wires the backspace button */
+    private fun setupBackspace() {
+        // backspace: a tap acts like a hardware backspace, holding deletes word by word until release
+        layoutHolder.backspaceButton.setOnClickListener { sendDownUpKeyEvents(KeyEvent.KEYCODE_DEL) }
+        layoutHolder.backspaceButton.setOnLongClickListener {
+            startWordDelete()
+            true
+        }
+        // watch only for the release that ends a hold — not consuming keeps the button's own touch handling intact
+        layoutHolder.backspaceButton.setOnTouchListener { _, event ->
+            when (event.actionMasked) {
+                MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> stopWordDelete()
+            }
+            false
         }
     }
 

@@ -76,7 +76,7 @@ Each iteration moves one group of control wiring out of `onCreateInputView` into
         - Emulator: settings button opens settings; keyboard button switches back to the previous keyboard.
         - Emulator: favourite-languages mode — tap DE, dictate → the active language follows the tap.
 
-- [ ] **P2.2 — Space bar and backspace get their own functions**
+- [x] **P2.2 — Space bar and backspace get their own functions**
     - Allowed files:
         - `app/src/main/java/org/y20k/voxscribe/VoiceInputService.kt`
     - Acceptance criteria:
