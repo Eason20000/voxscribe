@@ -4,7 +4,7 @@
 
 <!-- One short paragraph: active task, next iteration, anything blocked. Read this first when resuming. -->
 
-Task `R: Survey 1 cleanup` active. P1 done; P2 planned (P2.1–P2.4); next P2.1 (insets, panel buttons, language-switcher listener).
+Task `R: Survey 1 cleanup` active. P1 done; P2.1 done; next P2.2 (space bar incl. punctuation popup, backspace).
 
 ## Open issues
 
@@ -31,6 +31,12 @@ Newest first.
     - `path/to/file`
 - Notes: decisions made, issues encountered, things to watch next time.
 -->
+
+### 2026-10-28 — P2.1 — Insets, panel buttons, language-switcher listener out of `onCreateInputView`
+- Outcome: done
+- Files changed:
+    - `app/src/main/java/org/y20k/voxscribe/VoiceInputService.kt`
+- Notes: `setupWindowInsets()`, `setupPanelButtons()`, `setupLanguageSwitcherListener()` after `onDestroy()`, in call order; code and comments moved unchanged. `setupWindowInsets()` stays before `inputViewThemeSignature`, `setupPanelButtons()` right after it — the old positions. Emulator: panel above the nav bar, also after Light theme in settings (rebuilt view); settings button → `MainActivity`; keyboard button → Gboard. Language: tap DE, hide, reshow → DE stays checked, which `configureLanguageSwitcher()` only does when `activeLanguageCode == "de"` — no German dictation (no emulator audio, language not logged). `adb install` with a glob hits both ABI splits — install `app-arm64-v8a-debug.apk` by name.
 
 ### 2026-10-28 — Phase P1 complete
 - Outcome: done

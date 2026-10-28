@@ -67,7 +67,7 @@ Each iteration moves one group of control wiring out of `onCreateInputView` into
 | P2.3 | Push-to-talk mic out | `VoiceInputService.kt` | Mic hold/release, no-permission tap unchanged |
 | P2.4 | Panel gestures out; `onCreateInputView` only calls in order | `VoiceInputService.kt` | Swipe, double tap, gestures-off unchanged; no listener left in `onCreateInputView` |
 
-- [ ] **P2.1 — Insets, panel buttons and the language-switcher listener get their own functions**
+- [x] **P2.1 — Insets, panel buttons and the language-switcher listener get their own functions**
     - Allowed files:
         - `app/src/main/java/org/y20k/voxscribe/VoiceInputService.kt`
     - Acceptance criteria:

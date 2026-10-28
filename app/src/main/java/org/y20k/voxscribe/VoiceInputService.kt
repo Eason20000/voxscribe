@@ -158,22 +158,9 @@ class VoiceInputService: InputMethodService () {
             layoutHolder.punctuationQuestionKey,
             layoutHolder.punctuationExclamationKey
         )
-        // the panel draws edge-to-edge under the navigation bar; pad the content up out of the bars
-        // (the background still flows underneath) so the controls are not obscured
-        ViewCompat.setOnApplyWindowInsetsListener(layoutHolder.rootView) { v, insets ->
-            val systemBars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
-            v.setPadding(systemBars.left, systemBars.top, systemBars.right, systemBars.bottom)
-            insets
-        }
-        // a rebuilt view (theme change in settings or a system theme switch) joins an already-attached window
-        // whose insets pass has run — request a fresh dispatch on attach so the listener above fires
-        layoutHolder.rootView.addOnAttachStateChangeListener(object : View.OnAttachStateChangeListener {
-            override fun onViewAttachedToWindow(view: View) { ViewCompat.requestApplyInsets(view) }
-            override fun onViewDetachedFromWindow(view: View) { }
-        })
+        setupWindowInsets()
         inputViewThemeSignature = currentThemeSignature()
-        layoutHolder.settingsButton.setOnClickListener { openSettings() }
-        layoutHolder.keyboardButton.setOnClickListener { switchBackToKeyboard() }
+        setupPanelButtons()
         // space: a tap acts like a hardware space key
         layoutHolder.spaceBarButton.setOnClickListener { sendDownUpKeyEvents(KeyEvent.KEYCODE_SPACE) }
         // holding space opens the punctuation popup; returning true also swallows the pending click,
@@ -212,16 +199,7 @@ class VoiceInputService: InputMethodService () {
         }
         // the warning banner's click target is state-dependent (permission vs. model) and is set per state
         // in refreshPermissionState()/refreshModelState() — permission takes priority, then the model
-        // favourite-languages mode: tapping a language button makes it the active transcription language
-        layoutHolder.languageSwitcher.addOnButtonCheckedListener { _, checkedId, isChecked ->
-            if (isChecked) {
-                activeLanguageCode = when (checkedId) {
-                    layoutHolder.languageButtonOne.id -> favouriteLanguageOne
-                    layoutHolder.languageButtonTwo.id -> favouriteLanguageTwo
-                    else -> activeLanguageCode
-                }
-            }
-        }
+        setupLanguageSwitcherListener()
         // push-to-talk: hold the mic to record, release to stop and hand the samples off
         layoutHolder.recordButton.setOnTouchListener { view, event ->
             when (event.actionMasked) {
@@ -326,6 +304,46 @@ class VoiceInputService: InputMethodService () {
         serviceScope.cancel()
         // free the resident native model — releaseAsync queues on the whisper dispatcher, so it waits out any in-flight transcription
         WhisperBridge.releaseAsync()
+    }
+
+
+    /* Keeps the panel content clear of the system bars, also when a rebuilt view joins an attached window */
+    private fun setupWindowInsets() {
+        // the panel draws edge-to-edge under the navigation bar; pad the content up out of the bars
+        // (the background still flows underneath) so the controls are not obscured
+        ViewCompat.setOnApplyWindowInsetsListener(layoutHolder.rootView) { v, insets ->
+            val systemBars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
+            v.setPadding(systemBars.left, systemBars.top, systemBars.right, systemBars.bottom)
+            insets
+        }
+        // a rebuilt view (theme change in settings or a system theme switch) joins an already-attached window
+        // whose insets pass has run — request a fresh dispatch on attach so the listener above fires
+        layoutHolder.rootView.addOnAttachStateChangeListener(object : View.OnAttachStateChangeListener {
+            override fun onViewAttachedToWindow(view: View) { ViewCompat.requestApplyInsets(view) }
+            override fun onViewDetachedFromWindow(view: View) { }
+        })
+    }
+
+
+    /* Wires the settings and keyboard buttons */
+    private fun setupPanelButtons() {
+        layoutHolder.settingsButton.setOnClickListener { openSettings() }
+        layoutHolder.keyboardButton.setOnClickListener { switchBackToKeyboard() }
+    }
+
+
+    /* Wires the favourite-language buttons */
+    private fun setupLanguageSwitcherListener() {
+        // favourite-languages mode: tapping a language button makes it the active transcription language
+        layoutHolder.languageSwitcher.addOnButtonCheckedListener { _, checkedId, isChecked ->
+            if (isChecked) {
+                activeLanguageCode = when (checkedId) {
+                    layoutHolder.languageButtonOne.id -> favouriteLanguageOne
+                    layoutHolder.languageButtonTwo.id -> favouriteLanguageTwo
+                    else -> activeLanguageCode
+                }
+            }
+        }
     }
 
 
