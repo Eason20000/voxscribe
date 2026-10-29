@@ -36,6 +36,7 @@ import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import kotlin.math.abs
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
@@ -424,7 +425,8 @@ class VoiceInputService: InputMethodService () {
         if (RecorderHelper.isRecording) {
             cancelCountdown()
             showRecordingState(false)
-            transcriptionJob = serviceScope.launch {
+            // undispatched: stop() detaches the capture right here, so a press queued behind this release starts a fresh one
+            transcriptionJob = serviceScope.launch(start = CoroutineStart.UNDISPATCHED) {
                 val samples: FloatArray = RecorderHelper.stop()
                 Log.i(TAG, "Push-to-talk captured ${samples.size} samples.")
                 // skip the phantom zero-sample capture (the cap+release double-stop edge) — no point loading the model for it
