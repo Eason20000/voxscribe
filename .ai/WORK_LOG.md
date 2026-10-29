@@ -4,7 +4,7 @@
 
 <!-- One short paragraph: active task, next iteration, anything blocked. Read this first when resuming. -->
 
-Task `R: Survey 1 cleanup` active. P1–P2 done; P3.1 done; next P3.2 (punctuation popup + language switcher).
+Task `R: Survey 1 cleanup` active. P1–P2 done; P3.1–P3.2 done; next P3.3 (banner + mic state; last `isInitialized` checks).
 
 ## Open issues
 
@@ -31,6 +31,12 @@ Newest first.
     - `path/to/file`
 - Notes: decisions made, issues encountered, things to watch next time.
 -->
+
+### 2026-10-29 — P3.2 — Punctuation popup and language switcher under the guard function
+- Outcome: done
+- Files changed:
+    - `app/src/main/java/org/y20k/voxscribe/VoiceInputService.kt`
+- Notes: `showPunctuationRow` and `configureLanguageSwitcher` moved their whole body under `withPanel`; `hidePunctuationRow` keeps `selectPunctuationKey(null)` outside, only the view line under it. The auto-detect exit in `configureLanguageSwitcher` became `return@withPanel` (a bare `return` doesn't compile in a non-inline lambda; y20k chose it over making `withPanel` `inline`) — still an early return, P4's. Emulator (Messages): space hold → popup, release → hidden, field empty; hold + Back → popup gone on reshow; DE checked across hide/show; second favourite → French: EN | FR, EN checked (DE no longer offered); auto detection on → switcher hidden. Settings restored (auto off, German). The settings language picker opens scrolled to the current choice — find a row by dump, not by position.
 
 ### 2026-10-29 — P3.1 — Guard function; recording, busy and no-speech functions use it
 - Outcome: done

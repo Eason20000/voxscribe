@@ -605,15 +605,16 @@ class VoiceInputService: InputMethodService () {
 
     /* Shows the punctuation popup above the space key (space held down) */
     private fun showPunctuationRow() {
-        if (!::layoutHolder.isInitialized) return
-        layoutHolder.punctuationRow.visibility = View.VISIBLE
+        withPanel {
+            layoutHolder.punctuationRow.visibility = View.VISIBLE
+        }
     }
 
 
     /* Hides the punctuation popup (space released or input view left) */
     private fun hidePunctuationRow() {
         selectPunctuationKey(null)
-        if (::layoutHolder.isInitialized) layoutHolder.punctuationRow.visibility = View.GONE
+        withPanel { layoutHolder.punctuationRow.visibility = View.GONE }
     }
 
 
@@ -706,24 +707,25 @@ class VoiceInputService: InputMethodService () {
     /* Reflects the language mode on the panel: hides the selector in auto mode, otherwise labels the two
        favourite-language buttons and keeps the active choice checked across IME show/hide */
     private fun configureLanguageSwitcher() {
-        if (!::layoutHolder.isInitialized) return
-        // auto-detect mode: no per-utterance choice — hide the selector; transcribe resolves to auto
-        if (PreferencesHelper.loadAutoDetectLanguage()) {
-            layoutHolder.languageSwitcher.visibility = View.GONE
-            return
-        }
-        // settings may have changed the favourites since the last show — relabel from the current prefs
-        favouriteLanguageOne = PreferencesHelper.loadLanguageOne()
-        favouriteLanguageTwo = PreferencesHelper.loadLanguageTwo()
-        layoutHolder.languageButtonOne.text = favouriteLanguageOne.uppercase()
-        layoutHolder.languageButtonTwo.text = favouriteLanguageTwo.uppercase()
-        layoutHolder.languageSwitcher.visibility = View.VISIBLE
-        // keep the active choice across show/hide; fall back to the first favourite when unset or no longer offered
-        if (activeLanguageCode == favouriteLanguageTwo) {
-            layoutHolder.languageSwitcher.check(layoutHolder.languageButtonTwo.id)
-        } else {
-            activeLanguageCode = favouriteLanguageOne
-            layoutHolder.languageSwitcher.check(layoutHolder.languageButtonOne.id)
+        withPanel {
+            // auto-detect mode: no per-utterance choice — hide the selector; transcribe resolves to auto
+            if (PreferencesHelper.loadAutoDetectLanguage()) {
+                layoutHolder.languageSwitcher.visibility = View.GONE
+                return@withPanel
+            }
+            // settings may have changed the favourites since the last show — relabel from the current prefs
+            favouriteLanguageOne = PreferencesHelper.loadLanguageOne()
+            favouriteLanguageTwo = PreferencesHelper.loadLanguageTwo()
+            layoutHolder.languageButtonOne.text = favouriteLanguageOne.uppercase()
+            layoutHolder.languageButtonTwo.text = favouriteLanguageTwo.uppercase()
+            layoutHolder.languageSwitcher.visibility = View.VISIBLE
+            // keep the active choice across show/hide; fall back to the first favourite when unset or no longer offered
+            if (activeLanguageCode == favouriteLanguageTwo) {
+                layoutHolder.languageSwitcher.check(layoutHolder.languageButtonTwo.id)
+            } else {
+                activeLanguageCode = favouriteLanguageOne
+                layoutHolder.languageSwitcher.check(layoutHolder.languageButtonOne.id)
+            }
         }
     }
 

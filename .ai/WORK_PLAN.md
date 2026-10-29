@@ -119,7 +119,7 @@ One small private function owns the `layoutHolder` check and runs a block only o
         - Emulator: hold the mic → recording state; release → busy state, then "Nothing recognized", which auto-hides.
         - Emulator: switch fields while "Nothing recognized" shows → the hint is gone in the new field.
 
-- [ ] **P3.2 — Punctuation popup and language switcher use the guard function**
+- [x] **P3.2 — Punctuation popup and language switcher use the guard function**
     - Allowed files:
         - `app/src/main/java/org/y20k/voxscribe/VoiceInputService.kt`
     - Acceptance criteria:
