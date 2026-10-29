@@ -200,7 +200,7 @@ One small private function owns the `layoutHolder` check and runs a block only o
         - Emulator: stored model `msf:99999` → model banner, mic greyed, no crash; valid model restored → dictation works.
         - (phone) Dictation returns text; a silent clip → "Nothing recognized".
 
-- [ ] **P5.2 — `RecorderHelper.start` without exits**
+- [x] **P5.2 — `RecorderHelper.start` without exits**
     - Allowed files:
         - `app/src/main/java/org/y20k/voxscribe/helpers/RecorderHelper.kt`
     - Acceptance criteria:

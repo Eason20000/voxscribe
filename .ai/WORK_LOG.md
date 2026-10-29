@@ -4,7 +4,7 @@
 
 <!-- One short paragraph: active task, next iteration, anything blocked. Read this first when resuming. -->
 
-Task `R: Survey 1 cleanup` active. P1–P4 done, P5.1 done; next: P5.2 via `JOB_IMPLEMENT_ITERATION`. Swallowed mic press (Open issues) is due as its own `B:` task now that P4 is done.
+Task `R: Survey 1 cleanup` active. P1–P4 done, P5.1–P5.2 done; next: P5.3 via `JOB_IMPLEMENT_ITERATION`. Swallowed mic press (Open issues) is due as its own `B:` task now that P4 is done.
 
 ## Open issues
 
@@ -32,6 +32,12 @@ Newest first.
     - `path/to/file`
 - Notes: decisions made, issues encountered, things to watch next time.
 -->
+
+### 2026-10-29 — P5.2 — `RecorderHelper.start` without exits
+- Outcome: done (`ec4de95`)
+- Files changed:
+    - `app/src/main/java/org/y20k/voxscribe/helpers/RecorderHelper.kt`
+- Notes: `start()` is one `return if (isRecording) true else { … }`; buffer-size and init failure nest as `if`/`else`, `record.release()` stays in the init-failure branch before `false`. Log messages and comments unchanged. Emulator (Contacts new-contact field): hold → 30 → 29 → 28 countdown, release → "Transcribing…" with mic greyed, then "Nothing recognized" (`screenrecord` frames); three holds in a row → three captures, three transcriptions, model reused; afterwards no active recording in `dumpsys audio`, RECORD_AUDIO appop not running, no status-bar mic dot; 34 s hold → released after 30 052 ms, one transcription, nothing on the late release, crash buffer empty. Buffer-size failure, init failure, `start()` while recording: diff only. Restored: Gboard default, debug IME disabled, prefs identical.
 
 ### 2026-10-29 — P5.1 — `ensureModelLoaded`, `transcribe` and `openModelFileDescriptor` without exits
 - Outcome: done (`6170c54`)
