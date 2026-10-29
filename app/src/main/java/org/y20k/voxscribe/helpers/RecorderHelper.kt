@@ -71,31 +71,36 @@ object RecorderHelper {
     // callers must already hold RECORD_AUDIO (the mic button is gated on it); the recorder never requests the permission
     @SuppressLint("MissingPermission")
     fun start(): Boolean {
-        if (isRecording) return true
-        val minBufferSize: Int = AudioRecord.getMinBufferSize(SAMPLE_RATE, CHANNEL_CONFIG, AUDIO_FORMAT)
-        if (minBufferSize <= 0) {
-            Log.e(TAG, "Unable to start recording: invalid minimum buffer size ($minBufferSize).")
-            return false
+        return if (isRecording) {
+            true
+        } else {
+            val minBufferSize: Int = AudioRecord.getMinBufferSize(SAMPLE_RATE, CHANNEL_CONFIG, AUDIO_FORMAT)
+            if (minBufferSize <= 0) {
+                Log.e(TAG, "Unable to start recording: invalid minimum buffer size ($minBufferSize).")
+                false
+            } else {
+                // VOICE_RECOGNITION keeps the platform's call-tuned processing (AGC, noise suppression) off the signal — better for ASR
+                val record = AudioRecord(
+                    MediaRecorder.AudioSource.VOICE_RECOGNITION,
+                    SAMPLE_RATE,
+                    CHANNEL_CONFIG,
+                    AUDIO_FORMAT,
+                    minBufferSize * 2 // headroom against buffer overrun
+                )
+                if (record.state != AudioRecord.STATE_INITIALIZED) {
+                    Log.e(TAG, "Unable to start recording: AudioRecord failed to initialize.")
+                    record.release()
+                    false
+                } else {
+                    val newCapture = Capture()
+                    capture = newCapture
+                    record.startRecording()
+                    // read on the IO dispatcher; the loop owns the recorder and releases it when it exits (stop, cancel, or error)
+                    newCapture.job = recorderScope.launch { readLoop(record, minBufferSize / 2, newCapture) }
+                    true
+                }
+            }
         }
-        // VOICE_RECOGNITION keeps the platform's call-tuned processing (AGC, noise suppression) off the signal — better for ASR
-        val record = AudioRecord(
-            MediaRecorder.AudioSource.VOICE_RECOGNITION,
-            SAMPLE_RATE,
-            CHANNEL_CONFIG,
-            AUDIO_FORMAT,
-            minBufferSize * 2 // headroom against buffer overrun
-        )
-        if (record.state != AudioRecord.STATE_INITIALIZED) {
-            Log.e(TAG, "Unable to start recording: AudioRecord failed to initialize.")
-            record.release()
-            return false
-        }
-        val newCapture = Capture()
-        capture = newCapture
-        record.startRecording()
-        // read on the IO dispatcher; the loop owns the recorder and releases it when it exits (stop, cancel, or error)
-        newCapture.job = recorderScope.launch { readLoop(record, minBufferSize / 2, newCapture) }
-        return true
     }
 
 
