@@ -550,38 +550,47 @@ class VoiceInputService: InputMethodService () {
     }
 
 
+    /* Runs the block only once the panel exists (input view created) */
+    private fun withPanel(block: () -> Unit) {
+        if (::layoutHolder.isInitialized) block()
+    }
+
+
     /* Shows or hides the recording indicator on the panel */
     private fun showRecordingState(recording: Boolean) {
-        if (!::layoutHolder.isInitialized) return
-        layoutHolder.statusGroup.visibility = if (recording) View.VISIBLE else View.INVISIBLE
+        withPanel {
+            layoutHolder.statusGroup.visibility = if (recording) View.VISIBLE else View.INVISIBLE
+        }
     }
 
 
     /* Shows or hides the transcribing busy state: spinner in the slot, countdown text view relabelled "Transcribing…" */
     private fun showBusyState(busy: Boolean) {
-        if (!::layoutHolder.isInitialized) return
-        transcribing = busy
-        if (busy) {
-            // reuse the countdown text view
-            layoutHolder.statusText.setText(R.string.input_view_transcribing)
-            layoutHolder.statusGroup.visibility = View.VISIBLE
-        } else {
-            layoutHolder.statusGroup.visibility = View.INVISIBLE
-            layoutHolder.statusText.text = ""
+        withPanel {
+            transcribing = busy
+            if (busy) {
+                // reuse the countdown text view
+                layoutHolder.statusText.setText(R.string.input_view_transcribing)
+                layoutHolder.statusGroup.visibility = View.VISIBLE
+            } else {
+                layoutHolder.statusGroup.visibility = View.INVISIBLE
+                layoutHolder.statusText.text = ""
+            }
+            applyRecordButtonState()
         }
-        applyRecordButtonState()
     }
 
 
     /* Briefly shows the centered "nothing recognized" hint, then auto-hides it */
     private fun showNoSpeechFeedback() {
-        if (!::layoutHolder.isInitialized) return
-        noSpeechJob?.cancel()
-        layoutHolder.noSpeechText.visibility = View.VISIBLE
-        noSpeechJob = serviceScope.launch {
-            delay(NO_SPEECH_FEEDBACK_MILLIS)
-            layoutHolder.noSpeechText.visibility = View.GONE
-            noSpeechJob = null
+        withPanel {
+            noSpeechJob?.cancel()
+            layoutHolder.noSpeechText.visibility = View.VISIBLE
+            noSpeechJob = serviceScope.launch {
+                delay(NO_SPEECH_FEEDBACK_MILLIS)
+                layoutHolder.noSpeechText.visibility = View.GONE
+                noSpeechJob = null
+            }
         }
     }
 
@@ -590,7 +599,7 @@ class VoiceInputService: InputMethodService () {
     private fun hideNoSpeechFeedback() {
         noSpeechJob?.cancel()
         noSpeechJob = null
-        if (::layoutHolder.isInitialized) layoutHolder.noSpeechText.visibility = View.GONE
+        withPanel { layoutHolder.noSpeechText.visibility = View.GONE }
     }
 
 

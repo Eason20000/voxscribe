@@ -4,7 +4,7 @@
 
 <!-- One short paragraph: active task, next iteration, anything blocked. Read this first when resuming. -->
 
-Task `R: Survey 1 cleanup` active. P1–P2 done; P3 planned (P3.1–P3.3); next P3.1 (guard function + recording/busy/no-speech).
+Task `R: Survey 1 cleanup` active. P1–P2 done; P3.1 done; next P3.2 (punctuation popup + language switcher).
 
 ## Open issues
 
@@ -31,6 +31,12 @@ Newest first.
     - `path/to/file`
 - Notes: decisions made, issues encountered, things to watch next time.
 -->
+
+### 2026-10-29 — P3.1 — Guard function; recording, busy and no-speech functions use it
+- Outcome: done
+- Files changed:
+    - `app/src/main/java/org/y20k/voxscribe/VoiceInputService.kt`
+- Notes: `withPanel(block)` above `showRecordingState` — plain `if`, not `inline` (rare calls). `showRecordingState`, `showBusyState`, `showNoSpeechFeedback` moved their whole body under it unchanged (`transcribing` still skipped without a panel); `hideNoSpeechFeedback` keeps the job cancel outside, only the view line under it. Emulator: cold start → panel in Messages, crash buffer empty; hold → countdown + mic indicator; release → "Transcribing…" with mic greyed (~1.2 s, seen only in `screenrecord`), then "Nothing recognized", hidden after 1.5 s; Contacts form, Company tapped while the hint showed → gone next frame. Silence can come back as "(phone ringing)" from Whisper — retry until the hint shows. The guard's skip path itself (call before the panel exists) is not drivable.
 
 ### 2026-10-28 — Phase P2 complete
 - Outcome: done

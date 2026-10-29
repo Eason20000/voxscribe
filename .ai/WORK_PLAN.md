@@ -110,7 +110,7 @@ One small private function owns the `layoutHolder` check and runs a block only o
 | P3.2 | Punctuation popup and language switcher use it | `VoiceInputService.kt` | Popup show/hide, language labels and choice across show/hide unchanged |
 | P3.3 | Banner and mic state use it; no `isInitialized` check left outside it | `VoiceInputService.kt` | Permission banner, model banner, mic enabled state unchanged; rotation mid-panel unchanged |
 
-- [ ] **P3.1 — The guard function exists; recording, busy and no-speech functions use it**
+- [x] **P3.1 — The guard function exists; recording, busy and no-speech functions use it**
     - Allowed files:
         - `app/src/main/java/org/y20k/voxscribe/VoiceInputService.kt`
     - Acceptance criteria:
