@@ -402,13 +402,14 @@ class SettingsFragment: PreferenceFragmentCompat () {
     /* Resolves a content URI's display name via OpenableColumns */
     private fun queryDisplayName(uri: Uri): String? {
         val projection = arrayOf(OpenableColumns.DISPLAY_NAME)
-        requireContext().contentResolver.query(uri, projection, null, null, null)?.use { cursor ->
+        return requireContext().contentResolver.query(uri, projection, null, null, null)?.use { cursor ->
             if (cursor.moveToFirst()) {
                 val index = cursor.getColumnIndex(OpenableColumns.DISPLAY_NAME)
-                if (index >= 0) return cursor.getString(index)
+                if (index >= 0) cursor.getString(index) else null
+            } else {
+                null
             }
         }
-        return null
     }
 
     /* Retrieves the app version name from the package manager */

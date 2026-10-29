@@ -46,11 +46,12 @@ class PermissionActivity: ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         // only fire on a fresh launch; a recreation redelivers the pending result to the launcher above
-        if (savedInstanceState != null) return
-        if (ContextCompat.checkSelfPermission(this, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) {
-            finish()
-        } else {
-            requestPermission.launch(Manifest.permission.RECORD_AUDIO)
+        if (savedInstanceState == null) {
+            if (ContextCompat.checkSelfPermission(this, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) {
+                finish()
+            } else {
+                requestPermission.launch(Manifest.permission.RECORD_AUDIO)
+            }
         }
     }
 
