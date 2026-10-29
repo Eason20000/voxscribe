@@ -190,7 +190,7 @@ One small private function owns the `layoutHolder` check and runs a block only o
 | P5.2 | Recorder start without exits | `RecorderHelper.kt` | Hold/release, repeated recordings unchanged |
 | P5.3 | Settings name lookup and permission launch without exits; none left in the P5 files | `SettingsFragment.kt`, `PermissionActivity.kt` | Model summary, grant flow, rotation unchanged |
 
-- [ ] **P5.1 — `ensureModelLoaded`, `transcribe` and `openModelFileDescriptor` without exits**
+- [x] **P5.1 — `ensureModelLoaded`, `transcribe` and `openModelFileDescriptor` without exits**
     - Allowed files:
         - `app/src/main/java/org/y20k/voxscribe/WhisperBridge.kt`
         - `app/src/main/java/org/y20k/voxscribe/helpers/ModelHelper.kt`

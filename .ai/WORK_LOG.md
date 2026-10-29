@@ -4,7 +4,7 @@
 
 <!-- One short paragraph: active task, next iteration, anything blocked. Read this first when resuming. -->
 
-Task `R: Survey 1 cleanup` active. P1–P4 done, P5 planned; next: P5.1 via `JOB_IMPLEMENT_ITERATION`. Swallowed mic press (Open issues) is due as its own `B:` task now that P4 is done.
+Task `R: Survey 1 cleanup` active. P1–P4 done, P5.1 done; next: P5.2 via `JOB_IMPLEMENT_ITERATION`. Swallowed mic press (Open issues) is due as its own `B:` task now that P4 is done.
 
 ## Open issues
 
@@ -32,6 +32,13 @@ Newest first.
     - `path/to/file`
 - Notes: decisions made, issues encountered, things to watch next time.
 -->
+
+### 2026-10-29 — P5.1 — `ensureModelLoaded`, `transcribe` and `openModelFileDescriptor` without exits
+- Outcome: done (`6170c54`)
+- Files changed:
+    - `app/src/main/java/org/y20k/voxscribe/WhisperBridge.kt`
+    - `app/src/main/java/org/y20k/voxscribe/helpers/ModelHelper.kt`
+- Notes: `ensureModelLoaded` is one `if (empty) … else if (resident) … else { release; open; if (null) false else { init; … } }` chain; `transcribe` nests "no model" and "native failed" as `if`/`else`, the transcript cleanup is the last branch; `openModelFileDescriptor` is `return if (empty) null else try …`. Log messages, comments and the `releaseContext()` → start time → open order unchanged. Emulator (Contacts new-contact field): first dictation "Model loaded in 102 ms.", second "Reusing the loaded model."; `msf:99999`, cold start → `UNREADABLE`, model banner, mic greyed, hold does nothing, no crash; prefs restored → `VALID`, dictation loads and transcribes. Phone (Pixel 7a, debug beside release, `ggml-base-q5_1.bin` via SAF search, Settings search field): silent hold → "Nothing recognized" (`screenrecord` frames); y20k's spoken hold → text in the field, model reused. Empty stored URI, open failure after a valid check, native transcribe failure: diff only. Emulator: Back after a prefs edit closed the Contacts form instead of hiding the panel — relaunch the form instead. Restored: emulator Gboard default, debug IME disabled, prefs identical; phone HeliBoard, debug IME disabled, debug build uninstalled, `stayon` off.
 
 ### 2026-10-29 — Phase P4 complete
 - Outcome: done
