@@ -4,7 +4,7 @@
 
 <!-- One short paragraph: active task, next iteration, anything blocked. Read this first when resuming. -->
 
-Task `R: Survey 1 cleanup` active. P1–P3 done, P4.1–P4.3 done; next: P4.4 via `JOB_IMPLEMENT_ITERATION`.
+Task `R: Survey 1 cleanup` active. P1–P4 done; next: plan P5 via `JOB_PLAN_TASK`. Swallowed mic press (Open issues) is due as its own `B:` task now that P4 is done.
 
 ## Open issues
 
@@ -31,6 +31,17 @@ Newest first.
     - `path/to/file`
 - Notes: decisions made, issues encountered, things to watch next time.
 -->
+
+### 2026-10-29 — Phase P4 complete
+- Outcome: done
+- Summary: `VoiceInputService` has no mid-function exits left — 25 exits in 14 functions became `if` / `else if` (S3, part 1); only value returns at function end and the `onDoubleTap` listener result remain.
+- Open issues carried forward: swallowed mic press (Open issues) → own `B:` task, now due.
+
+### 2026-10-29 — P4.4 — Gesture, keyboard-switch and nav-bar functions without exits; none left in the file
+- Outcome: done
+- Files changed:
+    - `app/src/main/java/org/y20k/voxscribe/VoiceInputService.kt`
+- Notes: `stepCursorOnSwipe` runs under `if (pointer >= 0)`; the commit test is negated term by term (`!active && abs(travel) >= touchSlop && abs(travel) > abs(dy)` → active), steps run only while active and when `steps != 0`. `insertLineBreak` commits under one three-part condition (null, text class, multi-line). `switchBackToKeyboard` shows the picker under `!previous && !next` — short-circuit keeps the order. `applyNavigationBarAppearance` runs under `if (imeWindow != null)`. File's remaining `return`s: `onDoubleTap`'s `true`, `onCreateInputView`'s view, four `return if …` value returns. Emulator, cursor shown by typing `X` after each gesture: background swipe left in `hello world` → `hello wXorld`; mostly vertical drag and a swipe started on space → cursor stays at the end, no space typed (mic/backspace not swiped — they would record/delete). Double tap: Messages → line break; Settings search → `abc` unchanged. Keyboard button → `mCurId` Gboard. `cmd uimode night no` → light panel, dark nav-bar icons. Crash buffer empty. "Nothing to switch to" picker: diff only. Restored: night mode yes, Gboard default, debug IME disabled, prefs identical, field empty.
 
 ### 2026-10-29 — P4.3 — Space popup and backspace functions without exits
 - Outcome: done

@@ -385,10 +385,10 @@ class VoiceInputService: InputMethodService () {
        enabled IME; as a last resort (nothing to rotate to) the system keyboard picker */
     private fun switchBackToKeyboard() {
         // no previous IME is recorded when Voxscribe was selected directly (picker/settings) or after a reboot
-        if (switchToPreviousInputMethod()) return
-        if (switchToNextInputMethod(false)) return
-        // nothing to switch to (e.g. Voxscribe is the only enabled keyboard) — let the user pick
-        getSystemService(InputMethodManager::class.java).showInputMethodPicker()
+        if (!switchToPreviousInputMethod() && !switchToNextInputMethod(false)) {
+            // nothing to switch to (e.g. Voxscribe is the only enabled keyboard) — let the user pick
+            getSystemService(InputMethodManager::class.java).showInputMethodPicker()
+        }
     }
 
 
@@ -400,9 +400,11 @@ class VoiceInputService: InputMethodService () {
     /* Matches the IME window's navigation-bar icon tint to the panel: dark icons on a light panel, light on a dark one.
        Without this the system keeps its default light icons, which vanish on the light theme's light panel. */
     private fun applyNavigationBarAppearance() {
-        val imeWindow: Window = window?.window ?: return
-        val lightPanel: Boolean = AppThemeHelper.resolveNightMode(this) == Configuration.UI_MODE_NIGHT_NO
-        WindowCompat.getInsetsController(imeWindow, imeWindow.decorView).isAppearanceLightNavigationBars = lightPanel
+        val imeWindow: Window? = window?.window
+        if (imeWindow != null) {
+            val lightPanel: Boolean = AppThemeHelper.resolveNightMode(this) == Configuration.UI_MODE_NIGHT_NO
+            WindowCompat.getInsetsController(imeWindow, imeWindow.decorView).isAppearanceLightNavigationBars = lightPanel
+        }
     }
 
 
@@ -684,21 +686,24 @@ class VoiceInputService: InputMethodService () {
         // follow the pointer by id, not by index: indices shift as fingers come and go, so reading index 0
         // would hand the drag to a second finger the moment the first one lifts
         val pointer: Int = event.findPointerIndex(cursorSwipePointerId)
-        if (pointer < 0) return
-        val travel: Float = event.getX(pointer) - cursorSwipeAnchorX
-        // the vertical test only runs until the gesture commits, so an arcing slide does not stall
-        if (!cursorSwipeActive) {
-            if (abs(travel) < touchSlop || abs(travel) <= abs(event.getY(pointer) - cursorSwipeStartY)) return
-            cursorSwipeActive = true
+        if (pointer >= 0) {
+            val travel: Float = event.getX(pointer) - cursorSwipeAnchorX
+            // the vertical test only runs until the gesture commits, so an arcing slide does not stall
+            if (!cursorSwipeActive && abs(travel) >= touchSlop && abs(travel) > abs(event.getY(pointer) - cursorSwipeStartY)) {
+                cursorSwipeActive = true
+            }
+            if (cursorSwipeActive) {
+                val stepPixels: Float = cursorSwipeStepPixels
+                // a fast slide can cross several steps between two move events — send one arrow per step so the
+                // cursor keeps up with the finger instead of falling behind it
+                val steps: Int = (travel / stepPixels).toInt()
+                if (steps != 0) {
+                    val keyCode: Int = if (steps < 0) KeyEvent.KEYCODE_DPAD_LEFT else KeyEvent.KEYCODE_DPAD_RIGHT
+                    repeat(abs(steps)) { sendDownUpKeyEvents(keyCode) }
+                    cursorSwipeAnchorX += steps * stepPixels
+                }
+            }
         }
-        val stepPixels: Float = cursorSwipeStepPixels
-        // a fast slide can cross several steps between two move events — send one arrow per step so the
-        // cursor keeps up with the finger instead of falling behind it
-        val steps: Int = (travel / stepPixels).toInt()
-        if (steps == 0) return
-        val keyCode: Int = if (steps < 0) KeyEvent.KEYCODE_DPAD_LEFT else KeyEvent.KEYCODE_DPAD_RIGHT
-        repeat(abs(steps)) { sendDownUpKeyEvents(keyCode) }
-        cursorSwipeAnchorX += steps * stepPixels
     }
 
 
@@ -706,12 +711,14 @@ class VoiceInputService: InputMethodService () {
        text. A single-line field is left alone rather than given its editor action: one gesture may not both
        type and send, or a mistap posts a half-dictated message with no way back. */
     private fun insertLineBreak() {
-        val inputType: Int = currentInputEditorInfo?.inputType ?: return
-        if ((inputType and InputType.TYPE_MASK_CLASS) != InputType.TYPE_CLASS_TEXT) return
-        if ((inputType and InputType.TYPE_TEXT_FLAG_MULTI_LINE) == 0) return
-        // committed as text, not as a KEYCODE_ENTER event: a multi-line field can still carry a send action,
-        // and the key event would fire that action instead of breaking the line
-        currentInputConnection?.commitText("\n", 1)
+        val inputType: Int? = currentInputEditorInfo?.inputType
+        if (inputType != null &&
+            (inputType and InputType.TYPE_MASK_CLASS) == InputType.TYPE_CLASS_TEXT &&
+            (inputType and InputType.TYPE_TEXT_FLAG_MULTI_LINE) != 0) {
+            // committed as text, not as a KEYCODE_ENTER event: a multi-line field can still carry a send action,
+            // and the key event would fire that action instead of breaking the line
+            currentInputConnection?.commitText("\n", 1)
+        }
     }
 
 

@@ -171,7 +171,7 @@ One small private function owns the `layoutHolder` check and runs a block only o
         - Emulator: hold space, slide to "?" → `hello? `; release in place or above the popup band → nothing typed.
         - Emulator: hold backspace in `one two three` → word by word to an empty field, no stray space, then stops.
 
-- [ ] **P4.4 — Gesture, keyboard-switch and nav-bar functions without exits; none left in the file**
+- [x] **P4.4 — Gesture, keyboard-switch and nav-bar functions without exits; none left in the file**
     - Allowed files:
         - `app/src/main/java/org/y20k/voxscribe/VoiceInputService.kt`
     - Acceptance criteria:
