@@ -4,7 +4,7 @@
 
 <!-- One short paragraph: active task, next iteration, anything blocked. Read this first when resuming. -->
 
-Task `R: Survey 1 cleanup` active. P1–P5 done — all phases complete; next: task closing (`JOB_IMPLEMENT_ITERATION` §4). Swallowed mic press (Open issues) is due as its own `B:` task now that P4 is done.
+_None._ Next queued: swallowed mic press (Open issues) as its own `B:` task via `JOB_PLAN_TASK`.
 
 ## Open issues
 
@@ -32,6 +32,11 @@ Newest first.
     - `path/to/file`
 - Notes: decisions made, issues encountered, things to watch next time.
 -->
+
+### 2026-10-29 — Task "R: Survey 1 cleanup" closed
+- Outcome: done
+- Summary: survey candidates S1–S4, S7 done in P1–P5 — warning banner renamed (S7), settings model check on coroutines (S4), `onCreateInputView` split per control group (S1), one `withPanel` guard owns the panel check (S2), no mid-function exits left in the app's main code (S3, 36 exits in 20 functions). Plan section removed per the plan file's rule; detail in this log and git history.
+- Residual issues: swallowed mic press (Open issues) → own `B:` task.
 
 ### 2026-10-29 — Phase P5 complete
 - Outcome: done
