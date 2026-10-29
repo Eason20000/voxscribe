@@ -4,7 +4,7 @@
 
 <!-- One short paragraph: active task, next iteration, anything blocked. Read this first when resuming. -->
 
-Task `R: Survey 1 cleanup` active. P1–P4 done; next: plan P5 via `JOB_PLAN_TASK`. Swallowed mic press (Open issues) is due as its own `B:` task now that P4 is done.
+Task `R: Survey 1 cleanup` active. P1–P4 done, P5 planned; next: P5.1 via `JOB_IMPLEMENT_ITERATION`. Swallowed mic press (Open issues) is due as its own `B:` task now that P4 is done.
 
 ## Open issues
 
@@ -19,6 +19,7 @@ Task `R: Survey 1 cleanup` active. P1–P4 done; next: plan P5 via `JOB_PLAN_TAS
 -->
 
 - 2026-10-29 — `?: return` null guards count as early returns (P4, P5). Why: house rule and survey S3 include guard clauses. Alternatives considered: keep them as idiomatic Kotlin with an exception note.
+- 2026-10-29 — Loop `break`s are not early returns (P5: `ModelHelper.readModelState`). Why: they end a loop, not the function. Alternatives considered: rewrite the header read loop with a condition.
 
 ## History
 

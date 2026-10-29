@@ -180,6 +180,44 @@ One small private function owns the `layoutHolder` check and runs a block only o
         - Emulator: double tap in Messages (multi-line) → line break; in Settings search (single-line) → nothing.
         - Emulator: keyboard button → back to Gboard; light theme → dark nav-bar icons.
 
+#### Phase P5 — Remaining files without early returns
+
+11 mid-function exits in 6 functions become `if` / `else`: `WhisperBridge` 5 (`return@withContext`), `RecorderHelper.start` 3, one each in `ModelHelper.openModelFileDescriptor`, `SettingsFragment.queryDisplayName` (non-local `return` out of `use`) and `PermissionActivity.onCreate`. `onModelPicked`'s exit went in P1. Value returns at function end stay; so does the loop `break` in `ModelHelper.readModelState` — it ends a loop, not the function (y20k). Not drivable — the diff alone shows them unchanged: empty stored URI in `ensureModelLoaded`, native transcribe failure, `AudioRecord` buffer-size / init failure, `start()` while already recording.
+
+| ID | Goal | Allowed files | Acceptance criteria (short) |
+|----|------|---------------|-----------------------------|
+| P5.1 | Model load and transcription without exits | `WhisperBridge.kt`, `ModelHelper.kt` | Load, reuse, unreadable model, dictation unchanged |
+| P5.2 | Recorder start without exits | `RecorderHelper.kt` | Hold/release, repeated recordings unchanged |
+| P5.3 | Settings name lookup and permission launch without exits; none left in the P5 files | `SettingsFragment.kt`, `PermissionActivity.kt` | Model summary, grant flow, rotation unchanged |
+
+- [ ] **P5.1 — `ensureModelLoaded`, `transcribe` and `openModelFileDescriptor` without exits**
+    - Allowed files:
+        - `app/src/main/java/org/y20k/voxscribe/WhisperBridge.kt`
+        - `app/src/main/java/org/y20k/voxscribe/helpers/ModelHelper.kt`
+    - Acceptance criteria:
+        - No `return@withContext` left in `WhisperBridge`, no mid-function `return` in `openModelFileDescriptor`; log messages and `releaseContext()` order unchanged.
+        - Emulator: first dictation logs a model load, the second "Reusing the loaded model."
+        - Emulator: stored model `msf:99999` → model banner, mic greyed, no crash; valid model restored → dictation works.
+        - (phone) Dictation returns text; a silent clip → "Nothing recognized".
+
+- [ ] **P5.2 — `RecorderHelper.start` without exits**
+    - Allowed files:
+        - `app/src/main/java/org/y20k/voxscribe/helpers/RecorderHelper.kt`
+    - Acceptance criteria:
+        - No mid-function `return` left in `start()`; it returns `true` / `false` in the same cases, and `record.release()` still runs on init failure.
+        - Emulator: hold → recording state, release → busy → result; three holds in a row → three transcriptions, system mic indicator off afterwards.
+        - Emulator: hold past the 30 s cap → one transcription, no crash.
+
+- [ ] **P5.3 — `queryDisplayName` and `PermissionActivity.onCreate` without exits; none left in the P5 files**
+    - Allowed files:
+        - `app/src/main/java/org/y20k/voxscribe/SettingsFragment.kt`
+        - `app/src/main/java/org/y20k/voxscribe/PermissionActivity.kt`
+    - Acceptance criteria:
+        - No mid-function `return` left in either function — nor anywhere in the five P5 files (value returns at function end only).
+        - Emulator: pick a non-model file (APK) → toast; pick the valid model → summary shows its file name.
+        - Emulator: permission revoked, banner tapped → system dialog; rotate while it is open → still one dialog; grant → panel enabled.
+        - Emulator: permission already granted, `PermissionActivity` launched → closes at once.
+
 ---
 
 ## Archive
