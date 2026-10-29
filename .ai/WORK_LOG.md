@@ -4,13 +4,13 @@
 
 <!-- One short paragraph: active task, next iteration, anything blocked. Read this first when resuming. -->
 
-_None._ Next queued: swallowed mic press (Open issues) as its own `B:` task via `JOB_PLAN_TASK`.
+_None._ Swallowed mic press fixed as a quick fix (`69b9cde`, 2026-10-29).
 
 ## Open issues
 
 <!-- Things noticed but out of scope, blockers, questions for future you. -->
 
-- 2026-10-28 — Swallowed mic press: a DOWN queued before `stopRecording`'s posted `stop()` runs hits `RecorderHelper.start()` while still "recording" → the held press records nothing. ~25 ms gap, adb-only so far. Fix = detach synchronously in `stopRecording`. Behaviour change, so out of `R: Survey 1 cleanup` — own `B:` task after P4.
+_None._
 
 ## Decisions
 
