@@ -163,7 +163,7 @@ One small private function owns the `layoutHolder` check and runs a block only o
         - Emulator: hold past the 30 s cap, release afterwards → one transcription, no second stop, no crash; rotate mid-hold → fresh panel without recording indicator, system mic indicator off.
         - (phone) DE mode → German text plus trailing space; auto mode → language detected.
 
-- [ ] **P4.3 — Space popup and backspace functions without exits**
+- [x] **P4.3 — Space popup and backspace functions without exits**
     - Allowed files:
         - `app/src/main/java/org/y20k/voxscribe/VoiceInputService.kt`
     - Acceptance criteria:

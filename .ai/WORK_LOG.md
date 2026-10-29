@@ -4,7 +4,7 @@
 
 <!-- One short paragraph: active task, next iteration, anything blocked. Read this first when resuming. -->
 
-Task `R: Survey 1 cleanup` active. P1–P3 done, P4.1–P4.2 done; next: P4.3 via `JOB_IMPLEMENT_ITERATION`.
+Task `R: Survey 1 cleanup` active. P1–P3 done, P4.1–P4.3 done; next: P4.4 via `JOB_IMPLEMENT_ITERATION`.
 
 ## Open issues
 
@@ -31,6 +31,12 @@ Newest first.
     - `path/to/file`
 - Notes: decisions made, issues encountered, things to watch next time.
 -->
+
+### 2026-10-29 — P4.3 — Space popup and backspace functions without exits
+- Outcome: done
+- Files changed:
+    - `app/src/main/java/org/y20k/voxscribe/VoiceInputService.kt`
+- Notes: `punctuationKeyAt` computes `x`/`y` first, then one `if`/`else if` chain with the old three conditions in order; `selectPunctuationKey` runs under `if (key !== selectedPunctuationKey)`; `commitPunctuation` reads `currentInputConnection` up front and runs under `if (key != null && inputConnection != null)`; `deletePreviousWord` returns `if (no connection or text) false else { walk; if (deleteLength <= 0) false else { delete; true } }`. Both reorders are side-effect-free reads. Emulator (Messages): space hold → popup; release in place → `hello` unchanged; slide to "?" → `hello? `; release above the band → unchanged; "." after a trailing space → `hello?. ` (swallow path); backspace hold in `one two three` → `one two ` → `one ` → empty, then stops (`screenrecord` at 5 fps — `uiautomator dump` is too slow to catch the steps). Crash buffer empty. Missing input connection: diff only. Restored: Gboard default, debug IME disabled, prefs identical, field empty.
 
 ### 2026-10-29 — P4.2 — Recording and transcription functions without exits
 - Outcome: done

@@ -490,21 +490,28 @@ class VoiceInputService: InputMethodService () {
     /* Deletes the word before the cursor including surplus whitespace, keeping exactly one separator character
        (space or newline) between the remaining text and the cursor; returns whether anything was deleted */
     private fun deletePreviousWord(): Boolean {
-        val inputConnection = currentInputConnection ?: return false
-        val before: CharSequence = inputConnection.getTextBeforeCursor(WORD_DELETE_LOOKBACK_CHARS, 0) ?: return false
-        // walk back over the trailing whitespace, the word, then the separator run before the word
-        var index: Int = before.length
-        while (index > 0 && before[index - 1].isWhitespace()) index--
-        while (index > 0 && !before[index - 1].isWhitespace()) index--
-        val wordStart: Int = index
-        while (index > 0 && before[index - 1].isWhitespace()) index--
-        // keep the last separator character so the cursor lands one space after the remaining text;
-        // a word at the very start has no separator — delete everything, no stray leading space
-        val keepUpTo: Int = if (index < wordStart) index + 1 else index
-        val deleteLength: Int = before.length - keepUpTo
-        if (deleteLength <= 0) return false
-        inputConnection.deleteSurroundingText(deleteLength, 0)
-        return true
+        val inputConnection = currentInputConnection
+        val before: CharSequence? = inputConnection?.getTextBeforeCursor(WORD_DELETE_LOOKBACK_CHARS, 0)
+        return if (inputConnection == null || before == null) {
+            false
+        } else {
+            // walk back over the trailing whitespace, the word, then the separator run before the word
+            var index: Int = before.length
+            while (index > 0 && before[index - 1].isWhitespace()) index--
+            while (index > 0 && !before[index - 1].isWhitespace()) index--
+            val wordStart: Int = index
+            while (index > 0 && before[index - 1].isWhitespace()) index--
+            // keep the last separator character so the cursor lands one space after the remaining text;
+            // a word at the very start has no separator — delete everything, no stray leading space
+            val keepUpTo: Int = if (index < wordStart) index + 1 else index
+            val deleteLength: Int = before.length - keepUpTo
+            if (deleteLength <= 0) {
+                false
+            } else {
+                inputConnection.deleteSurroundingText(deleteLength, 0)
+                true
+            }
+        }
     }
 
 
@@ -627,22 +634,28 @@ class VoiceInputService: InputMethodService () {
        space key's top edge and the nearest key wins, so neither the gap below nor the margins are dead zones. */
     private fun punctuationKeyAt(spaceBarButton: View, event: MotionEvent): TextView? {
         val row: LinearLayout = layoutHolder.punctuationRow
-        if (row.visibility != View.VISIBLE) return null
         val x: Float = event.x + spaceBarButton.left - row.left
         val y: Float = event.y + spaceBarButton.top - row.top
-        if (x < 0f || x > row.width) return null
-        if (y < 0f || y > spaceBarButton.top - row.top) return null
-        return punctuationKeys.minByOrNull { key -> abs(x - (key.left + key.right) / 2f) }
+        return if (row.visibility != View.VISIBLE) {
+            null
+        } else if (x < 0f || x > row.width) {
+            null
+        } else if (y < 0f || y > spaceBarButton.top - row.top) {
+            null
+        } else {
+            punctuationKeys.minByOrNull { key -> abs(x - (key.left + key.right) / 2f) }
+        }
     }
 
 
     /* Marks one punctuation key as the selection and clears the previous one, so only ever one is highlighted.
        The keys are not clickable, so their pressed state is driven by hand, as the record button drives its own. */
     private fun selectPunctuationKey(key: TextView?) {
-        if (key === selectedPunctuationKey) return
-        selectedPunctuationKey?.isPressed = false
-        key?.isPressed = true
-        selectedPunctuationKey = key
+        if (key !== selectedPunctuationKey) {
+            selectedPunctuationKey?.isPressed = false
+            key?.isPressed = true
+            selectedPunctuationKey = key
+        }
     }
 
 
@@ -650,16 +663,17 @@ class VoiceInputService: InputMethodService () {
        it, so "hello " becomes "hello. " — the trailing-space convention commitTranscript follows. The
        character comes from the key itself, so popup and field can never disagree. No selection, no commit. */
     private fun commitPunctuation(key: TextView?) {
-        if (key == null) return
-        val inputConnection = currentInputConnection ?: return
-        // one plain space only: a newline, any other whitespace, or an empty field is left alone
-        val before: CharSequence? = inputConnection.getTextBeforeCursor(1, 0)
-        val swallowSpace: Boolean = before?.length == 1 && before[0] == ' '
-        // the delete and the insert are one edit, so the editor never sees the text without its space
-        inputConnection.beginBatchEdit()
-        if (swallowSpace) inputConnection.deleteSurroundingText(1, 0)
-        inputConnection.commitText("${key.text} ", 1)
-        inputConnection.endBatchEdit()
+        val inputConnection = currentInputConnection
+        if (key != null && inputConnection != null) {
+            // one plain space only: a newline, any other whitespace, or an empty field is left alone
+            val before: CharSequence? = inputConnection.getTextBeforeCursor(1, 0)
+            val swallowSpace: Boolean = before?.length == 1 && before[0] == ' '
+            // the delete and the insert are one edit, so the editor never sees the text without its space
+            inputConnection.beginBatchEdit()
+            if (swallowSpace) inputConnection.deleteSurroundingText(1, 0)
+            inputConnection.commitText("${key.text} ", 1)
+            inputConnection.endBatchEdit()
+        }
     }
 
 
