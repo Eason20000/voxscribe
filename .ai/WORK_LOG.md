@@ -4,7 +4,7 @@
 
 <!-- One short paragraph: active task, next iteration, anything blocked. Read this first when resuming. -->
 
-Task `R: Survey 1 cleanup` active. P1–P4 done, P5.1–P5.2 done; next: P5.3 via `JOB_IMPLEMENT_ITERATION`. Swallowed mic press (Open issues) is due as its own `B:` task now that P4 is done.
+Task `R: Survey 1 cleanup` active. P1–P5 done — all phases complete; next: task closing (`JOB_IMPLEMENT_ITERATION` §4). Swallowed mic press (Open issues) is due as its own `B:` task now that P4 is done.
 
 ## Open issues
 
@@ -32,6 +32,18 @@ Newest first.
     - `path/to/file`
 - Notes: decisions made, issues encountered, things to watch next time.
 -->
+
+### 2026-10-29 — Phase P5 complete
+- Outcome: done
+- Summary: no mid-function exits left in `WhisperBridge`, `ModelHelper`, `RecorderHelper`, `SettingsFragment`, `PermissionActivity` — 11 exits in 6 functions became `if` / `else` (S3, part 2); only value returns at function end remain.
+- Open issues carried forward: swallowed mic press (Open issues) → own `B:` task, due.
+
+### 2026-10-29 — P5.3 — `queryDisplayName` and `PermissionActivity.onCreate` without exits; none left in the P5 files
+- Outcome: done (`987ebbb`)
+- Files changed:
+    - `app/src/main/java/org/y20k/voxscribe/SettingsFragment.kt`
+    - `app/src/main/java/org/y20k/voxscribe/PermissionActivity.kt`
+- Notes: `queryDisplayName` returns the `?.use { if (moveToFirst()) { if (index >= 0) getString(index) else null } else null }` value; null cursor → null as before. `PermissionActivity.onCreate` runs the check under `if (savedInstanceState == null)`, comment kept. Remaining `return`s in the five P5 files: value returns at function end only. Emulator: APK picked → toast "That file isn't a valid Whisper model.", summary unchanged; stored display name deleted → "No model selected", valid model picked → `ggml-tiny-q5_1b.bin`, prefs identical to backup. Permission revoked (Contacts field), banner tapped → system dialog; rotated to landscape → still one `GrantPermissionsActivity` over one `PermissionActivity`; "While using the app" → both gone, panel enabled, no banner. "Already granted" launch: `PermissionActivity` isn't exported (`am start` → SecurityException) and both callers launch it only without the permission — driven via the stale-banner path (revoke, panel shown, `pm grant`, banner tapped) → `START` logged, closed at once, no dialog. Crash buffer empty. Restored: Gboard default, debug IME disabled, prefs identical, permission granted + flags cleared, auto-rotate on.
 
 ### 2026-10-29 — P5.2 — `RecorderHelper.start` without exits
 - Outcome: done (`ec4de95`)

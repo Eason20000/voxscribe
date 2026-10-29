@@ -208,7 +208,7 @@ One small private function owns the `layoutHolder` check and runs a block only o
         - Emulator: hold → recording state, release → busy → result; three holds in a row → three transcriptions, system mic indicator off afterwards.
         - Emulator: hold past the 30 s cap → one transcription, no crash.
 
-- [ ] **P5.3 — `queryDisplayName` and `PermissionActivity.onCreate` without exits; none left in the P5 files**
+- [x] **P5.3 — `queryDisplayName` and `PermissionActivity.onCreate` without exits; none left in the P5 files**
     - Allowed files:
         - `app/src/main/java/org/y20k/voxscribe/SettingsFragment.kt`
         - `app/src/main/java/org/y20k/voxscribe/PermissionActivity.kt`
