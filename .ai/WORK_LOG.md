@@ -4,7 +4,7 @@
 
 <!-- One short paragraph: active task, next iteration, anything blocked. Read this first when resuming. -->
 
-Task `R: Survey 1 cleanup` active. P1–P3 done, P4.1 done; next: P4.2 via `JOB_IMPLEMENT_ITERATION`.
+Task `R: Survey 1 cleanup` active. P1–P3 done, P4.1–P4.2 done; next: P4.3 via `JOB_IMPLEMENT_ITERATION`.
 
 ## Open issues
 
@@ -31,6 +31,12 @@ Newest first.
     - `path/to/file`
 - Notes: decisions made, issues encountered, things to watch next time.
 -->
+
+### 2026-10-29 — P4.2 — Recording and transcription functions without exits
+- Outcome: done
+- Files changed:
+    - `app/src/main/java/org/y20k/voxscribe/VoiceInputService.kt`
+- Notes: `stopRecording` and `abandonRecording` run their body under `if (RecorderHelper.isRecording)`; `resolveTranscriptionLanguage` is one `return if (auto) null else … ?: …`; `commitTranscript` returns `if (blank) false else { commit; true }` with the input-connection comments in the `else`. Emulator (Messages): hold → countdown; release → "Transcribing…" with mic greyed, then "Nothing recognized", auto-hidden (`screenrecord` frames); 34 s hold → one capture (480 768 samples, 30.09 s), one transcription, nothing on the late release, crash buffer empty; rotate mid-hold → fresh panel without indicator, no active recording in `dumpsys audio`. Rotation logs `captured 0 samples`: ACTION_CANCEL's `stopRecording` launches, `abandonRecording` from the rebuild cancels before the coroutine runs — the existing phantom path, order unchanged. Phone (Pixel 7a, debug installed beside release, model picked via SAF search, Settings search field): DE → German text + trailing space; auto → `auto-detected language: de (p = 0.995)`, German text + trailing space. Restored: emulator rotation/IME/prefs; phone HeliBoard, debug IME disabled, debug build uninstalled, `stayon` off.
 
 ### 2026-10-29 — P4.1 — `configureLanguageSwitcher` and `refreshModelState` without exits
 - Outcome: done

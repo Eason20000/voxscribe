@@ -419,15 +419,16 @@ class VoiceInputService: InputMethodService () {
 
     /* Stops capture, cancels the countdown, hides the indicator, then transcribes the samples off the main thread */
     private fun stopRecording() {
-        if (!RecorderHelper.isRecording) return
-        cancelCountdown()
-        showRecordingState(false)
-        transcriptionJob = serviceScope.launch {
-            val samples: FloatArray = RecorderHelper.stop()
-            Log.i(TAG, "Push-to-talk captured ${samples.size} samples.")
-            // skip the phantom zero-sample capture (the cap+release double-stop edge) — no point loading the model for it
-            if (samples.isNotEmpty()) {
-                transcribe(samples)
+        if (RecorderHelper.isRecording) {
+            cancelCountdown()
+            showRecordingState(false)
+            transcriptionJob = serviceScope.launch {
+                val samples: FloatArray = RecorderHelper.stop()
+                Log.i(TAG, "Push-to-talk captured ${samples.size} samples.")
+                // skip the phantom zero-sample capture (the cap+release double-stop edge) — no point loading the model for it
+                if (samples.isNotEmpty()) {
+                    transcribe(samples)
+                }
             }
         }
     }
@@ -464,8 +465,7 @@ class VoiceInputService: InputMethodService () {
 
     /* Resolves the transcription language: null (auto-detect) in auto mode, else the active favourite ISO code */
     private fun resolveTranscriptionLanguage(): String? {
-        if (PreferencesHelper.loadAutoDetectLanguage()) return null
-        return activeLanguageCode ?: PreferencesHelper.loadLanguageOne()
+        return if (PreferencesHelper.loadAutoDetectLanguage()) null else activeLanguageCode ?: PreferencesHelper.loadLanguageOne()
     }
 
 
@@ -512,11 +512,14 @@ class VoiceInputService: InputMethodService () {
     private fun commitTranscript(transcript: String): Boolean {
         val text: String = TranscriptProcessor.process(transcript)
         // empty or whitespace-only means nothing was recognized — commit nothing; the caller shows a subtle hint instead
-        if (text.isBlank()) return false
-        // currentInputConnection is null when the field is gone (e.g. the user left mid-transcription) — commits nothing
-        // append a trailing space so consecutive dictations don't run together
-        currentInputConnection?.commitText("$text ", 1)
-        return true
+        return if (text.isBlank()) {
+            false
+        } else {
+            // currentInputConnection is null when the field is gone (e.g. the user left mid-transcription) — commits nothing
+            // append a trailing space so consecutive dictations don't run together
+            currentInputConnection?.commitText("$text ", 1)
+            true
+        }
     }
 
 
@@ -543,10 +546,11 @@ class VoiceInputService: InputMethodService () {
 
     /* Abandons an in-flight push-to-talk capture and its countdown (input view torn down or recreated mid-hold) */
     private fun abandonRecording() {
-        if (!RecorderHelper.isRecording) return
-        cancelCountdown()
-        RecorderHelper.cancel()
-        showRecordingState(false)
+        if (RecorderHelper.isRecording) {
+            cancelCountdown()
+            RecorderHelper.cancel()
+            showRecordingState(false)
+        }
     }
 
 

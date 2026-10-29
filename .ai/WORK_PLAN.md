@@ -154,7 +154,7 @@ One small private function owns the `layoutHolder` check and runs a block only o
         - Emulator: auto mode → switcher hidden; favourite mode → labels follow settings, DE stays checked across hide/show.
         - Emulator: no permission → permission banner, mic greyed; permission + `msf:99999` → model banner, mic greyed; valid model → no banner, mic enabled.
 
-- [ ] **P4.2 — Recording and transcription functions without exits**
+- [x] **P4.2 — Recording and transcription functions without exits**
     - Allowed files:
         - `app/src/main/java/org/y20k/voxscribe/VoiceInputService.kt`
     - Acceptance criteria:
