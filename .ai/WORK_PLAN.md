@@ -135,6 +135,51 @@ One small private function owns the `layoutHolder` check and runs a block only o
         - Emulator: no permission → permission banner, mic disabled; permission + unusable model (`msf:99999` in the debug prefs) → model banner, mic disabled; valid model → no banner, mic enabled.
         - Emulator: rotate with the panel shown → rebuilt panel with the right banner and mic state.
 
+#### Phase P4 — `VoiceInputService` without early returns
+
+25 mid-function exits in 14 functions become `if` / `else if`: 18 `if (…) return`, 5 `?: return` null guards (they count — y20k), and P3's leftover `return@withPanel` ×2 and `return@launch`. Value returns at function end and listener `true` / `false` results stay. Grouped by panel feature, one emulator pass each. Not drivable — the diff alone shows them unchanged: a permission revoke during the off-main model check, a missing input connection in `commitPunctuation` / `deletePreviousWord`, "nothing to switch to" in `switchBackToKeyboard`.
+
+| ID | Goal | Allowed files | Acceptance criteria (short) |
+|----|------|---------------|-----------------------------|
+| P4.1 | Language switcher and model check without exits | `VoiceInputService.kt` | Switcher modes, permission/model banner, mic state unchanged |
+| P4.2 | Recording and transcription functions without exits | `VoiceInputService.kt` | Hold/release, cap, rotation mid-hold, dictation unchanged |
+| P4.3 | Space popup and backspace functions without exits | `VoiceInputService.kt` | Popup select/cancel, word delete unchanged |
+| P4.4 | Gesture, keyboard-switch and nav-bar functions without exits; none left in the file | `VoiceInputService.kt` | Swipe, double tap, keyboard button, nav-bar tint unchanged |
+
+- [ ] **P4.1 — `configureLanguageSwitcher` and `refreshModelState` without exits**
+    - Allowed files:
+        - `app/src/main/java/org/y20k/voxscribe/VoiceInputService.kt`
+    - Acceptance criteria:
+        - No `return@withPanel` or `return@launch` left; nothing the guard skips today starts running.
+        - Emulator: auto mode → switcher hidden; favourite mode → labels follow settings, DE stays checked across hide/show.
+        - Emulator: no permission → permission banner, mic greyed; permission + `msf:99999` → model banner, mic greyed; valid model → no banner, mic enabled.
+
+- [ ] **P4.2 — Recording and transcription functions without exits**
+    - Allowed files:
+        - `app/src/main/java/org/y20k/voxscribe/VoiceInputService.kt`
+    - Acceptance criteria:
+        - No mid-function `return` left in `stopRecording`, `abandonRecording`, `resolveTranscriptionLanguage`, `commitTranscript`.
+        - Emulator: hold → recording state; release → busy state, then "Nothing recognized".
+        - Emulator: hold past the 30 s cap, release afterwards → one transcription, no second stop, no crash; rotate mid-hold → fresh panel without recording indicator, system mic indicator off.
+        - (phone) DE mode → German text plus trailing space; auto mode → language detected.
+
+- [ ] **P4.3 — Space popup and backspace functions without exits**
+    - Allowed files:
+        - `app/src/main/java/org/y20k/voxscribe/VoiceInputService.kt`
+    - Acceptance criteria:
+        - No mid-function `return` left in `punctuationKeyAt`, `selectPunctuationKey`, `commitPunctuation`, `deletePreviousWord`.
+        - Emulator: hold space, slide to "?" → `hello? `; release in place or above the popup band → nothing typed.
+        - Emulator: hold backspace in `one two three` → word by word to an empty field, no stray space, then stops.
+
+- [ ] **P4.4 — Gesture, keyboard-switch and nav-bar functions without exits; none left in the file**
+    - Allowed files:
+        - `app/src/main/java/org/y20k/voxscribe/VoiceInputService.kt`
+    - Acceptance criteria:
+        - No mid-function `return` left in `stepCursorOnSwipe`, `insertLineBreak`, `switchBackToKeyboard`, `applyNavigationBarAppearance` — nor anywhere in the file (value returns at function end and listener results only).
+        - Emulator: horizontal swipe → cursor moves; mostly vertical drag or a swipe started on a control → no move.
+        - Emulator: double tap in Messages (multi-line) → line break; in Settings search (single-line) → nothing.
+        - Emulator: keyboard button → back to Gboard; light theme → dark nav-bar icons.
+
 ---
 
 ## Archive

@@ -4,7 +4,7 @@
 
 <!-- One short paragraph: active task, next iteration, anything blocked. Read this first when resuming. -->
 
-Task `R: Survey 1 cleanup` active. P1–P3 done; next: plan P4 (`VoiceInputService` without early returns) via `JOB_PLAN_TASK`.
+Task `R: Survey 1 cleanup` active. P1–P3 done, P4 planned; next: P4.1 via `JOB_IMPLEMENT_ITERATION`.
 
 ## Open issues
 
@@ -18,7 +18,7 @@ Task `R: Survey 1 cleanup` active. P1–P3 done; next: plan P4 (`VoiceInputServi
 - YYYY-MM-DD — <decision>. Why: <reason>. Alternatives considered: <if any>.
 -->
 
-- _None yet._
+- 2026-10-29 — `?: return` null guards count as early returns (P4, P5). Why: house rule and survey S3 include guard clauses. Alternatives considered: keep them as idiomatic Kotlin with an exception note.
 
 ## History
 
