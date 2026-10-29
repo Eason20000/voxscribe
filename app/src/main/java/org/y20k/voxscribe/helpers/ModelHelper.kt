@@ -63,16 +63,17 @@ object ModelHelper {
     /* Opens a fresh read-only file descriptor for the stored model file — blocking I/O, so call off the main thread */
     fun openModelFileDescriptor(context: Context): ParcelFileDescriptor? {
         val uriString: String = PreferencesHelper.loadModelUri()
-        if (uriString.isEmpty()) {
+        return if (uriString.isEmpty()) {
             Log.w(TAG, "Unable to open the model file: no model selected.")
-            return null
-        }
-        return try {
-            context.contentResolver.openFileDescriptor(Uri.parse(uriString), "r")
-        } catch (exception: Exception) {
-            // moved/deleted file (FileNotFoundException), revoked grant (SecurityException), or other I/O error
-            Log.w(TAG, "Unable to open the model file. ${exception.localizedMessage}")
             null
+        } else {
+            try {
+                context.contentResolver.openFileDescriptor(Uri.parse(uriString), "r")
+            } catch (exception: Exception) {
+                // moved/deleted file (FileNotFoundException), revoked grant (SecurityException), or other I/O error
+                Log.w(TAG, "Unable to open the model file. ${exception.localizedMessage}")
+                null
+            }
         }
     }
 

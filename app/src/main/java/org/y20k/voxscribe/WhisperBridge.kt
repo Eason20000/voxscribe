@@ -64,32 +64,33 @@ object WhisperBridge {
         if (storedUri.isEmpty()) {
             // no model selected — drop any resident context and report failure
             releaseContext()
-            return@withContext false
-        }
-        if (contextPtr != 0L && storedUri == loadedModelUri) {
+            false
+        } else if (contextPtr != 0L && storedUri == loadedModelUri) {
             // the same model is still resident — reuse it and skip the (seconds-long) load
             Log.i(TAG, "Reusing the loaded model.")
-            return@withContext true
-        }
-        // no context yet, or the picked model changed — drop the old one and load fresh
-        releaseContext()
-        val startTime: Long = SystemClock.elapsedRealtime()
-        val fileDescriptor: ParcelFileDescriptor? = ModelHelper.openModelFileDescriptor(context)
-        if (fileDescriptor == null) {
-            Log.e(TAG, "Unable to load the model: the stored model file cannot be opened.")
-            return@withContext false
-        }
-        // the native side reads the model straight from the file descriptor (loader
-        // callbacks) — a path-based load via /proc/self/fd/<fd> is denied by the FUSE
-        // layer on current Android; detachFd hands ownership to native, which closes it
-        contextPtr = nativeInit(fileDescriptor.detachFd())
-        if (contextPtr != 0L) {
-            loadedModelUri = storedUri
-            Log.i(TAG, "Model loaded in ${SystemClock.elapsedRealtime() - startTime} ms.")
             true
         } else {
-            Log.e(TAG, "Unable to load the model: not a usable ggml model file.")
-            false
+            // no context yet, or the picked model changed — drop the old one and load fresh
+            releaseContext()
+            val startTime: Long = SystemClock.elapsedRealtime()
+            val fileDescriptor: ParcelFileDescriptor? = ModelHelper.openModelFileDescriptor(context)
+            if (fileDescriptor == null) {
+                Log.e(TAG, "Unable to load the model: the stored model file cannot be opened.")
+                false
+            } else {
+                // the native side reads the model straight from the file descriptor (loader
+                // callbacks) — a path-based load via /proc/self/fd/<fd> is denied by the FUSE
+                // layer on current Android; detachFd hands ownership to native, which closes it
+                contextPtr = nativeInit(fileDescriptor.detachFd())
+                if (contextPtr != 0L) {
+                    loadedModelUri = storedUri
+                    Log.i(TAG, "Model loaded in ${SystemClock.elapsedRealtime() - startTime} ms.")
+                    true
+                } else {
+                    Log.e(TAG, "Unable to load the model: not a usable ggml model file.")
+                    false
+                }
+            }
         }
     }
 
@@ -98,23 +99,25 @@ object WhisperBridge {
     suspend fun transcribe(samples: FloatArray, language: String?): String? = withContext(whisperDispatcher) {
         if (contextPtr == 0L) {
             Log.e(TAG, "Unable to transcribe: no model loaded.")
-            return@withContext null
+            null
+        } else {
+            val startTime: Long = SystemClock.elapsedRealtime()
+            val transcriptBytes: ByteArray? = nativeTranscribe(contextPtr, samples, if (language == "auto") null else language)
+            if (transcriptBytes == null) {
+                Log.e(TAG, "Transcription failed.")
+                null
+            } else {
+                Log.i(TAG, "Transcribed ${samples.size} samples in ${SystemClock.elapsedRealtime() - startTime} ms.")
+                // whisper prefixes segments with a space (tokenizer artifact); it also wraps non-speech (silence,
+                // music, applause, …) in square brackets — "[BLANK_AUDIO]", "[Musik]", "[Applaus]" — in whatever
+                // language it detected. Strip every "[...]" annotation, collapse the whitespace it leaves behind
+                // (runs left mid-sentence and segment newlines) to single spaces, then trim; a pure-annotation clip becomes ""
+                String(transcriptBytes, Charsets.UTF_8)
+                    .replace(Regex("\\[[^\\]]*\\]"), "")
+                    .replace(Regex("\\s+"), " ")
+                    .trim()
+            }
         }
-        val startTime: Long = SystemClock.elapsedRealtime()
-        val transcriptBytes: ByteArray? = nativeTranscribe(contextPtr, samples, if (language == "auto") null else language)
-        if (transcriptBytes == null) {
-            Log.e(TAG, "Transcription failed.")
-            return@withContext null
-        }
-        Log.i(TAG, "Transcribed ${samples.size} samples in ${SystemClock.elapsedRealtime() - startTime} ms.")
-        // whisper prefixes segments with a space (tokenizer artifact); it also wraps non-speech (silence,
-        // music, applause, …) in square brackets — "[BLANK_AUDIO]", "[Musik]", "[Applaus]" — in whatever
-        // language it detected. Strip every "[...]" annotation, collapse the whitespace it leaves behind
-        // (runs left mid-sentence and segment newlines) to single spaces, then trim; a pure-annotation clip becomes ""
-        String(transcriptBytes, Charsets.UTF_8)
-            .replace(Regex("\\[[^\\]]*\\]"), "")
-            .replace(Regex("\\s+"), " ")
-            .trim()
     }
 
 
