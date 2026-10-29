@@ -732,53 +732,57 @@ class VoiceInputService: InputMethodService () {
 
     /* Reflects the RECORD_AUDIO permission state on the panel: permission-denied banner when not granted, cleared when granted */
     private fun refreshPermissionState() {
-        if (!::layoutHolder.isInitialized) return
-        if (hasRecordAudioPermission()) {
-            // permission owns the banner; clear it here, then refreshModelState re-shows it if the model is unusable
-            layoutHolder.warningBanner.visibility = View.GONE
-        } else {
-            layoutHolder.warningText.setText(R.string.input_view_permission_denied)
-            setBannerClick { launchPermissionActivity() }
-            layoutHolder.warningBanner.visibility = View.VISIBLE
-        }
-        applyRecordButtonState()
-    }
-
-
-    /* Reflects the stored model's validity on the panel while the mic permission is held: warns when the shared
-       ModelHelper check reports the model unusable, clears the warning when it is valid */
-    private fun refreshModelState() {
-        if (!::layoutHolder.isInitialized) return
-        // permission has priority and owns the banner; only check the model once the mic permission is granted
-        if (!hasRecordAudioPermission()) return
-        serviceScope.launch {
-            val state: ModelHelper.ModelState = withContext(Dispatchers.IO) { ModelHelper.checkModel(this@VoiceInputService) }
-            // a permission revoke during the off-main check hands the banner back to permission handling
-            if (!hasRecordAudioPermission()) return@launch
-            modelUsable = state == ModelHelper.ModelState.VALID
-            if (modelUsable) {
+        withPanel {
+            if (hasRecordAudioPermission()) {
+                // permission owns the banner; clear it here, then refreshModelState re-shows it if the model is unusable
                 layoutHolder.warningBanner.visibility = View.GONE
             } else {
-                showModelWarning()
+                layoutHolder.warningText.setText(R.string.input_view_permission_denied)
+                setBannerClick { launchPermissionActivity() }
+                layoutHolder.warningBanner.visibility = View.VISIBLE
             }
             applyRecordButtonState()
         }
     }
 
 
+    /* Reflects the stored model's validity on the panel while the mic permission is held: warns when the shared
+       ModelHelper check reports the model unusable, clears the warning when it is valid */
+    private fun refreshModelState() {
+        withPanel {
+            // permission has priority and owns the banner; only check the model once the mic permission is granted
+            if (!hasRecordAudioPermission()) return@withPanel
+            serviceScope.launch {
+                val state: ModelHelper.ModelState = withContext(Dispatchers.IO) { ModelHelper.checkModel(this@VoiceInputService) }
+                // a permission revoke during the off-main check hands the banner back to permission handling
+                if (!hasRecordAudioPermission()) return@launch
+                modelUsable = state == ModelHelper.ModelState.VALID
+                if (modelUsable) {
+                    layoutHolder.warningBanner.visibility = View.GONE
+                } else {
+                    showModelWarning()
+                }
+                applyRecordButtonState()
+            }
+        }
+    }
+
+
     /* Enables the mic only when recording is actually possible: permission granted, a usable model, and not mid-transcription */
     private fun applyRecordButtonState() {
-        if (!::layoutHolder.isInitialized) return
-        layoutHolder.recordButton.isEnabled = hasRecordAudioPermission() && modelUsable && !transcribing
+        withPanel {
+            layoutHolder.recordButton.isEnabled = hasRecordAudioPermission() && modelUsable && !transcribing
+        }
     }
 
 
     /* Shows the invalid-model warning banner on the panel (tap opens settings) */
     private fun showModelWarning() {
-        if (!::layoutHolder.isInitialized) return
-        layoutHolder.warningText.setText(R.string.input_view_model_warning)
-        setBannerClick { openSettings() }
-        layoutHolder.warningBanner.visibility = View.VISIBLE
+        withPanel {
+            layoutHolder.warningText.setText(R.string.input_view_model_warning)
+            setBannerClick { openSettings() }
+            layoutHolder.warningBanner.visibility = View.VISIBLE
+        }
     }
 
 

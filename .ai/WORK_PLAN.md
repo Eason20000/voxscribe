@@ -127,7 +127,7 @@ One small private function owns the `layoutHolder` check and runs a block only o
         - Emulator: hold space → popup; release → hidden; leave the field while holding → hidden.
         - Emulator: favourite-languages mode → labels follow settings, DE stays checked across hide/show; auto mode → switcher hidden.
 
-- [ ] **P3.3 — Banner and mic state use the guard function; no other `isInitialized` check left**
+- [x] **P3.3 — Banner and mic state use the guard function; no other `isInitialized` check left**
     - Allowed files:
         - `app/src/main/java/org/y20k/voxscribe/VoiceInputService.kt`
     - Acceptance criteria:

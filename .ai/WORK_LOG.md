@@ -4,7 +4,7 @@
 
 <!-- One short paragraph: active task, next iteration, anything blocked. Read this first when resuming. -->
 
-Task `R: Survey 1 cleanup` active. P1–P2 done; P3.1–P3.2 done; next P3.3 (banner + mic state; last `isInitialized` checks).
+Task `R: Survey 1 cleanup` active. P1–P3 done; next: plan P4 (`VoiceInputService` without early returns) via `JOB_PLAN_TASK`.
 
 ## Open issues
 
@@ -31,6 +31,17 @@ Newest first.
     - `path/to/file`
 - Notes: decisions made, issues encountered, things to watch next time.
 -->
+
+### 2026-10-29 — Phase P3 complete
+- Outcome: done
+- Summary: One private `withPanel(block)` owns the `layoutHolder` check; the 11 copied guards (9 early returns, 2 inline) are gone and it holds the file's only `isInitialized` check (S2).
+- Open issues carried forward: 2 `return@withPanel` exits (`configureLanguageSwitcher`, `refreshModelState`) → P4; swallowed mic press stays under Open issues (`B:` task after P4).
+
+### 2026-10-29 — P3.3 — Banner and mic state under the guard function; no other `isInitialized` check left
+- Outcome: done
+- Files changed:
+    - `app/src/main/java/org/y20k/voxscribe/VoiceInputService.kt`
+- Notes: `refreshPermissionState`, `refreshModelState`, `applyRecordButtonState`, `showModelWarning` moved their whole body under `withPanel`; `withPanel` now holds the file's only `isInitialized` check. The permission exit in `refreshModelState` became `return@withPanel` (as in P3.2) — P4's; its `return@launch` unchanged. Emulator (Messages), each state cold-started and rotated to landscape: no permission → permission banner, mic greyed; permission + `msf:99999` → model banner, mic greyed; `msf:21` → no banner, mic enabled. Rotation via `settings put system accelerometer_rotation 0` + `user_rotation 1`. Restored: permission granted + flags cleared, prefs identical to a backup (`diff`), auto-rotate on.
 
 ### 2026-10-29 — P3.2 — Punctuation popup and language switcher under the guard function
 - Outcome: done
