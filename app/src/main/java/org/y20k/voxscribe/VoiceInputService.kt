@@ -711,20 +711,20 @@ class VoiceInputService: InputMethodService () {
             // auto-detect mode: no per-utterance choice — hide the selector; transcribe resolves to auto
             if (PreferencesHelper.loadAutoDetectLanguage()) {
                 layoutHolder.languageSwitcher.visibility = View.GONE
-                return@withPanel
-            }
-            // settings may have changed the favourites since the last show — relabel from the current prefs
-            favouriteLanguageOne = PreferencesHelper.loadLanguageOne()
-            favouriteLanguageTwo = PreferencesHelper.loadLanguageTwo()
-            layoutHolder.languageButtonOne.text = favouriteLanguageOne.uppercase()
-            layoutHolder.languageButtonTwo.text = favouriteLanguageTwo.uppercase()
-            layoutHolder.languageSwitcher.visibility = View.VISIBLE
-            // keep the active choice across show/hide; fall back to the first favourite when unset or no longer offered
-            if (activeLanguageCode == favouriteLanguageTwo) {
-                layoutHolder.languageSwitcher.check(layoutHolder.languageButtonTwo.id)
             } else {
-                activeLanguageCode = favouriteLanguageOne
-                layoutHolder.languageSwitcher.check(layoutHolder.languageButtonOne.id)
+                // settings may have changed the favourites since the last show — relabel from the current prefs
+                favouriteLanguageOne = PreferencesHelper.loadLanguageOne()
+                favouriteLanguageTwo = PreferencesHelper.loadLanguageTwo()
+                layoutHolder.languageButtonOne.text = favouriteLanguageOne.uppercase()
+                layoutHolder.languageButtonTwo.text = favouriteLanguageTwo.uppercase()
+                layoutHolder.languageSwitcher.visibility = View.VISIBLE
+                // keep the active choice across show/hide; fall back to the first favourite when unset or no longer offered
+                if (activeLanguageCode == favouriteLanguageTwo) {
+                    layoutHolder.languageSwitcher.check(layoutHolder.languageButtonTwo.id)
+                } else {
+                    activeLanguageCode = favouriteLanguageOne
+                    layoutHolder.languageSwitcher.check(layoutHolder.languageButtonOne.id)
+                }
             }
         }
     }
@@ -751,18 +751,20 @@ class VoiceInputService: InputMethodService () {
     private fun refreshModelState() {
         withPanel {
             // permission has priority and owns the banner; only check the model once the mic permission is granted
-            if (!hasRecordAudioPermission()) return@withPanel
-            serviceScope.launch {
-                val state: ModelHelper.ModelState = withContext(Dispatchers.IO) { ModelHelper.checkModel(this@VoiceInputService) }
-                // a permission revoke during the off-main check hands the banner back to permission handling
-                if (!hasRecordAudioPermission()) return@launch
-                modelUsable = state == ModelHelper.ModelState.VALID
-                if (modelUsable) {
-                    layoutHolder.warningBanner.visibility = View.GONE
-                } else {
-                    showModelWarning()
+            if (hasRecordAudioPermission()) {
+                serviceScope.launch {
+                    val state: ModelHelper.ModelState = withContext(Dispatchers.IO) { ModelHelper.checkModel(this@VoiceInputService) }
+                    // a permission revoke during the off-main check hands the banner back to permission handling
+                    if (hasRecordAudioPermission()) {
+                        modelUsable = state == ModelHelper.ModelState.VALID
+                        if (modelUsable) {
+                            layoutHolder.warningBanner.visibility = View.GONE
+                        } else {
+                            showModelWarning()
+                        }
+                        applyRecordButtonState()
+                    }
                 }
-                applyRecordButtonState()
             }
         }
     }

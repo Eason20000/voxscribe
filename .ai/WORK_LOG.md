@@ -4,7 +4,7 @@
 
 <!-- One short paragraph: active task, next iteration, anything blocked. Read this first when resuming. -->
 
-Task `R: Survey 1 cleanup` active. P1–P3 done, P4 planned; next: P4.1 via `JOB_IMPLEMENT_ITERATION`.
+Task `R: Survey 1 cleanup` active. P1–P3 done, P4.1 done; next: P4.2 via `JOB_IMPLEMENT_ITERATION`.
 
 ## Open issues
 
@@ -31,6 +31,12 @@ Newest first.
     - `path/to/file`
 - Notes: decisions made, issues encountered, things to watch next time.
 -->
+
+### 2026-10-29 — P4.1 — `configureLanguageSwitcher` and `refreshModelState` without exits
+- Outcome: done
+- Files changed:
+    - `app/src/main/java/org/y20k/voxscribe/VoiceInputService.kt`
+- Notes: Auto-detect exit in `configureLanguageSwitcher` became an `else` around the relabel-and-check block; `refreshModelState` launches only under `if (hasRecordAudioPermission())`, and the post-check revoke guard wraps the result handling. No `return@` left in the file; comments unchanged. Emulator (Messages), each state cold-started: valid model → no banner, mic enabled; DE tapped → still checked after hide/show; second favourite `fr` → EN | FR, EN checked; auto detection on → switcher hidden; permission revoked → permission banner, mic greyed; `msf:99999` → model banner, mic greyed. Revoke during the off-main check: diff only. Restored: prefs identical to a backup (`diff`), permission granted + flags cleared, Gboard default, debug IME disabled. The `Pixel_7a` AVD reports a hardware keyboard (`hw.keyboard=yes`): with `show_ime_with_hard_keyboard` 0 every IME show fails silently (`onFailed at PHASE_IME_ON_SHOW_SOFT_INPUT_TRUE`) — set to 1 (y20k).
 
 ### 2026-10-29 — Phase P3 complete
 - Outcome: done

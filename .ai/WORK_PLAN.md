@@ -146,7 +146,7 @@ One small private function owns the `layoutHolder` check and runs a block only o
 | P4.3 | Space popup and backspace functions without exits | `VoiceInputService.kt` | Popup select/cancel, word delete unchanged |
 | P4.4 | Gesture, keyboard-switch and nav-bar functions without exits; none left in the file | `VoiceInputService.kt` | Swipe, double tap, keyboard button, nav-bar tint unchanged |
 
-- [ ] **P4.1 — `configureLanguageSwitcher` and `refreshModelState` without exits**
+- [x] **P4.1 — `configureLanguageSwitcher` and `refreshModelState` without exits**
     - Allowed files:
         - `app/src/main/java/org/y20k/voxscribe/VoiceInputService.kt`
     - Acceptance criteria:
