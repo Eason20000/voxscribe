@@ -19,7 +19,7 @@
 
 ## Rejected
 
-- `SettingsFragment` microphone row, `PermissionActivity.openAppSettings` — Duplication: same App-info intent built twice; rejected: two short copies, not worth a shared home (2026-10-28)
-- `MainActivity.onCreate`, `VoiceInputService.onCreateInputView` — Duplication: identical system-bar insets listener; rejected: two short copies, not worth a shared home (2026-10-28)
+- `SettingsFragment` microphone row, `PermissionActivity.openAppSettings` — Duplication: same App-info intent built twice; rejected: two short copies, not worth a shared home (3226949)
+- `MainActivity.onCreate`, `VoiceInputService.onCreateInputView` — Duplication: identical system-bar insets listener; rejected: two short copies, not worth a shared home (3226949)
 
 ## Notes
