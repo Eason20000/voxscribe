@@ -1,0 +1,7 @@
+v1.0.5 - Boing Boom Tschak
+2026-12-04
+
+- new setting "Double Tap as Enter Key": double tapping the panel acts like a keyboard's Enter key, so it also works in editors that don't mark their text field as multi-line
+- fixed: pressing the mic right after letting go could be ignored
+- updated Estonian translation
+- updated software libraries
