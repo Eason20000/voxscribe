@@ -124,6 +124,24 @@ class SettingsFragment: PreferenceFragmentCompat () {
         }
         generalCategory.addPreference(enablePanelGestures)
 
+        // double tap mode toggle: keyboard-style Enter key (on) vs line break in multi-line fields only (off, the default)
+        val enableDoubleTapEnterKey: SwitchPreferenceCompat = SwitchPreferenceCompat(context).apply {
+            title = getString(R.string.pref_double_tap_enter_key_title)
+            setIcon(R.drawable.ic_touch_double_24)
+            key = Keys.PREF_DOUBLE_TAP_ENTER_KEY
+            summaryOn = getString(R.string.pref_double_tap_enter_key_summary_enabled)
+            summaryOff = getString(R.string.pref_double_tap_enter_key_summary_disabled)
+            setDefaultValue(Keys.DEFAULT_DOUBLE_TAP_ENTER_KEY)
+        }
+        generalCategory.addPreference(enableDoubleTapEnterKey)
+
+        // double tap mode is usable only while the panel gestures are on
+        enableDoubleTapEnterKey.isEnabled = enablePanelGestures.isChecked
+        enablePanelGestures.setOnPreferenceChangeListener { _, newValue ->
+            enableDoubleTapEnterKey.isEnabled = newValue as Boolean
+            true
+        }
+
         // category: speech recognition
         val speechCategory = PreferenceCategory(context).apply {
             title = getString(R.string.pref_speech_recognition_category_title)

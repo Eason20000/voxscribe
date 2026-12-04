@@ -27,6 +27,7 @@ import android.view.MotionEvent
 import android.view.View
 import android.view.ViewConfiguration
 import android.view.Window
+import android.view.inputmethod.EditorInfo
 import android.view.inputmethod.InputMethodManager
 import android.widget.LinearLayout
 import android.widget.TextView
@@ -133,11 +134,18 @@ class VoiceInputService: InputMethodService () {
     /* Whether the panel background takes gestures (cursor swipe, double tap); re-read from settings on every show */
     private var panelGesturesEnabled: Boolean = Keys.DEFAULT_PANEL_GESTURES
 
+    /* Whether the double tap acts like a keyboard's Enter key instead of a multi-line-only line break; re-read on every show */
+    private var doubleTapEnterKeyEnabled: Boolean = Keys.DEFAULT_DOUBLE_TAP_ENTER_KEY
+
     /* Spots a double tap on the panel background; it only reads the stream, so the drag handling keeps the gesture */
     private val backgroundTapDetector: GestureDetector by lazy {
         GestureDetector(this, object: GestureDetector.SimpleOnGestureListener () {
             override fun onDoubleTap(event: MotionEvent): Boolean {
-                insertLineBreak()
+                if (doubleTapEnterKeyEnabled) {
+                    pressEnterKey()
+                } else {
+                    insertLineBreak()
+                }
                 return true
             }
         })
@@ -184,6 +192,7 @@ class VoiceInputService: InputMethodService () {
         configureLanguageSwitcher()
         // settings may have switched the panel gestures on or off since the last show
         panelGesturesEnabled = PreferencesHelper.loadPanelGesturesEnabled()
+        doubleTapEnterKeyEnabled = PreferencesHelper.loadDoubleTapEnterKeyEnabled()
     }
 
 
@@ -720,6 +729,24 @@ class VoiceInputService: InputMethodService () {
             // committed as text, not as a KEYCODE_ENTER event: a multi-line field can still carry a send action,
             // and the key event would fire that action instead of breaking the line
             currentInputConnection?.commitText("\n", 1)
+        }
+    }
+
+
+    /* Acts like a keyboard's Enter key: the field's EditorInfo decides between a line break and its editor action */
+    private fun pressEnterKey() {
+        val editorInfo: EditorInfo? = currentInputEditorInfo
+        if (editorInfo != null && (editorInfo.inputType and InputType.TYPE_MASK_CLASS) == InputType.TYPE_CLASS_TEXT) {
+            if ((editorInfo.imeOptions and EditorInfo.IME_FLAG_NO_ENTER_ACTION) != 0) {
+                // the field asks for a plain Enter (multi-line fields get this by default)
+                currentInputConnection?.commitText("\n", 1)
+            } else if (editorInfo.actionLabel != null) {
+                // a custom action label carries its own id
+                currentInputConnection?.performEditorAction(editorInfo.actionId)
+            } else {
+                // any other action, unspecified included — an app without its own handling receives an Enter key event
+                currentInputConnection?.performEditorAction(editorInfo.imeOptions and EditorInfo.IME_MASK_ACTION)
+            }
         }
     }
 

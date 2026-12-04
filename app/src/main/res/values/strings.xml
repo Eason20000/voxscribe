@@ -17,8 +17,11 @@
     <string name="pref_dynamic_colors_summary_enabled">Using system accent colors for UI elements.</string>
     <string name="pref_dynamic_colors_summary_disabled">Using app\'s default colors for UI elements.</string>
     <string name="pref_panel_gestures_title">Swipe and Double Tap</string>
-    <string name="pref_panel_gestures_summary_enabled">Swipe sideways across the panel to move the cursor. Double tap the panel to start a new line.</string>
+    <string name="pref_panel_gestures_summary_enabled">Swipe sideways across the panel to move the cursor. Double tap the panel for a new line or Enter.</string>
     <string name="pref_panel_gestures_summary_disabled">Swiping and double tapping on the panel do nothing.</string>
+    <string name="pref_double_tap_enter_key_title">Double Tap as Enter Key</string>
+    <string name="pref_double_tap_enter_key_summary_enabled">Double tapping acts like a keyboard\'s Enter key: a new line, or the field\'s action, such as send or search.</string>
+    <string name="pref_double_tap_enter_key_summary_disabled">Double tapping starts a new line in multi-line fields only.</string>
 
     <!-- settings: speech recognition -->
     <string name="pref_speech_recognition_category_title">Speech recognition</string>

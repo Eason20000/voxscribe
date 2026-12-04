@@ -74,6 +74,11 @@ object PreferencesHelper {
         return sharedPreferences.getBoolean(Keys.PREF_PANEL_GESTURES, Keys.DEFAULT_PANEL_GESTURES)
     }
 
+    /* Loads whether the double tap acts like a keyboard's Enter key (otherwise: line break in multi-line fields only) */
+    fun loadDoubleTapEnterKeyEnabled(): Boolean {
+        return sharedPreferences.getBoolean(Keys.PREF_DOUBLE_TAP_ENTER_KEY, Keys.DEFAULT_DOUBLE_TAP_ENTER_KEY)
+    }
+
     /* Loads whether automatic language detection is enabled */
     fun loadAutoDetectLanguage(): Boolean {
         return sharedPreferences.getBoolean(Keys.PREF_AUTO_DETECT_LANGUAGE, Keys.DEFAULT_AUTO_DETECT_LANGUAGE)

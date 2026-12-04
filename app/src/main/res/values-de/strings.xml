@@ -11,8 +11,11 @@
     <string name="pref_dynamic_colors_summary_enabled">Systemakzentfarben für Bedienelemente verwenden.</string>
     <string name="pref_dynamic_colors_summary_disabled">Standardfarben der App für Bedienelemente verwenden.</string>
     <string name="pref_panel_gestures_title">Wischen und Doppeltippen</string>
-    <string name="pref_panel_gestures_summary_enabled">Seitlich über das Bedienfeld wischen, um den Cursor zu bewegen. Doppelt auf das Bedienfeld tippen, um eine neue Zeile zu beginnen.</string>
+    <string name="pref_panel_gestures_summary_enabled">Seitlich über das Bedienfeld wischen, um den Cursor zu bewegen. Doppelt auf das Bedienfeld tippen für eine neue Zeile oder die Eingabetaste.</string>
     <string name="pref_panel_gestures_summary_disabled">Wischen und Doppeltippen auf dem Bedienfeld haben keine Funktion.</string>
+    <string name="pref_double_tap_enter_key_title">Doppeltippen als Eingabetaste</string>
+    <string name="pref_double_tap_enter_key_summary_enabled">Doppeltippen wirkt wie die Eingabetaste einer Tastatur: neue Zeile oder die Aktion des Felds, etwa Senden oder Suchen.</string>
+    <string name="pref_double_tap_enter_key_summary_disabled">Doppeltippen beginnt nur in mehrzeiligen Feldern eine neue Zeile.</string>
     <string name="pref_speech_recognition_category_title">Spracherkennung</string>
     <string name="pref_auto_detect_language_title">Sprache automatisch erkennen</string>
     <string name="pref_auto_detect_language_summary">Wenn ausgeschaltet, unten zwei bevorzugte Sprachen wählen.</string>
