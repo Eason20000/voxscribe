@@ -10,6 +10,11 @@ Voxscribe is an offline voice-input keyboard (input method) for Android. Hold th
 
 Voxscribe is free software. It is published under the [MIT open source license](https://opensource.org/licenses/MIT). Want to help? Please check out the notes in [CONTRIBUTE.md](https://codeberg.org/y20k/voxscribe/src/branch/main/CONTRIBUTE.md) first.
 
+## Install Voxscribe
+You can install Voxscribe via F-Droid.
+
+[<img src="https://fdroid.gitlab.io/artwork/badge/get-it-on.png" alt="Get it on F-Droid" height="80">](https://f-droid.org/packages/org.y20k.voxscribe/)
+
 ## Setup
 Voxscribe does not ship a speech model. You download one yourself and point the app at it.
 
