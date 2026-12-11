@@ -202,8 +202,10 @@ No other third-party libraries. No Play Services, no analytics, no cloud.
 
 ## Future work (V2 — noted, not planned)
 
-Two ideas, both post-processing of the transcript, both hooking into
+(a) and (b) are post-processing of the transcript, hooking into
 `TranscriptProcessor` and the reserved input-view container + settings room:
 (a) AI post-processing of the transcript (local or cloud, undecided; settings
 toggle); (b) automatic translation (settings toggle + on-demand control on the
-panel). Do not build without a new work plan.
+panel). (c) User dictionary (names, jargon) as an external file passed to
+Whisper via `initial_prompt` — research, design proposal and open questions in
+`.ai/IDEA_USER_DICTIONARY.md`. Do not build without a new work plan.
