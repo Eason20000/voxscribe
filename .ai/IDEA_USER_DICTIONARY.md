@@ -125,8 +125,8 @@ Prompts:
   Server, Pi 5 → Pi, dropped "Der".
 - Any prompt turns silence into plausible German, not a list echo — Handy's
   guard would miss it. The app already commits `* Musik *` today
-  (`TranscriptProcessor` passes through, `commitTranscript` rejects only
-  blank). → The dictionary needs a silence guard before Whisper (sample
+  (`WhisperBridge.transcribe` strips only `[…]` annotations,
+  `commitTranscript` rejects only blank). → The dictionary needs a silence guard before Whisper (sample
   energy threshold, or whisper's `no_speech` probability); untested.
 - Mac baseline (0) differs from the phone output above (Claude, Leerlauf
   correct here): different takes, so phone vs. Mac is not comparable.
@@ -161,10 +161,11 @@ rubbing (6.7 s, mean −35 dB). VAD: whisper.cpp `--vad` with
   audio. Gate mode untested.
 - Real silence/noise gives sound annotations; only digital zeros gave free
   text (mic privacy toggle may deliver zeros — unchecked).
-- The gate helps without a dictionary too: the app commits annotations like
-  `* Musik *` today. Possible separate task first.
-- VAD model would ship in the APK. Silero licence (MIT?) unchecked —
-  needed for F-Droid.
+- The gate helps without a dictionary too: `[…]` annotations are stripped
+  already, but asterisk ones like `* Musik *` are committed today. Now its
+  own task, `F: Speech gate` (`.ai/WORK_PLAN.md`).
+- VAD model would ship in the APK. Silero licence: MIT (checked
+  2026-12-17); F-Droid precedent in the work plan.
 - Rounds 1–2 ran on whisper.cpp v1.9.3. Re-run of list prompt on v1.9.6:
   English and no-prompt outputs identical; German sample keeps the target
   words but loses the hyphens again — the prompt's hyphen effect is fragile.

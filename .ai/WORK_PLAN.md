@@ -8,10 +8,12 @@
 
 Clips without speech never reach Whisper: a voice activity check (Silero VAD,
 bundled) runs first; no speech → no transcription, the existing "Nothing
-recognized" hint. Today silence and noise commit sound annotations
-(`* Musik *`, `[Motor]`). Prerequisite for the user dictionary, whose prompt
-turns silence into invented text. Evidence: `.ai/IDEA_USER_DICTIONARY.md`,
-Spike results. No settings switch (y20k, 2026-12-17).
+recognized" hint. `WhisperBridge.transcribe` already strips `[…]` annotations;
+what gets through today: asterisk annotations (`* Musik *`) and invented text
+on digital zeros. Prerequisite for the user dictionary, whose prompt turns
+silence into invented text. Evidence: `.ai/IDEA_USER_DICTIONARY.md`, Spike
+results. No settings switch; VAD failure fails open — Whisper runs as today
+(y20k, 2026-12-17).
 
 ### Phases
 
@@ -28,6 +30,33 @@ Spike results. No settings switch (y20k, 2026-12-17).
 - Emulator has no real audio: core acceptance criteria are phone checks.
 - APK grows by 885 KB.
 - F-Droid: no explicit policy on model weights; precedent Diktafon (`cz.mod42.diktafon`, 2026-07-23) and Notes Tech (`com.filestech.notes_tech`, 2026-09-14) ship the ggml Silero file with `scanignore`. The recipe MR must land before the release that brings the file.
+- Asset loading: Kotlin reads the asset into a byte array, native loads from that buffer (y20k's choice over an `AssetFileDescriptor` with offset/length + `noCompress`, or a copy in app storage). The VAD context lives in `WhisperBridge` beside the Whisper context — loaded and released with it — so P2 only adds the decision.
+- P1 has two iterations: a third would be untestable on its own.
+
+### Iterations
+
+#### Phase P1 — Native VAD check
+
+- [ ] **P1.1 — The bundled Silero model loads with the Whisper model and is released with it**
+    - Allowed files:
+        - `app/src/main/assets/ggml-silero-v6.2.0.bin`
+        - `app/src/main/cpp/whisper_jni.cpp`
+        - `app/src/main/java/org/y20k/voxscribe/WhisperBridge.kt`
+    - Acceptance criteria:
+        - The APK contains `assets/ggml-silero-v6.2.0.bin`, byte-identical to the `ggml-org/whisper-vad` file (SHA-256 in the log entry).
+        - Emulator: the first transcription logs the VAD load time once; the next one reuses the context without reloading.
+        - Emulator: releasing the Whisper model (service ends) or picking another model releases the VAD context too (logged).
+        - A failed VAD load is logged and Whisper transcription still runs.
+
+- [ ] **P1.2 — Every clip gets a speech check, logged but not yet acted on**
+    - Allowed files:
+        - `app/src/main/cpp/whisper_jni.cpp`
+        - `app/src/main/java/org/y20k/voxscribe/WhisperBridge.kt`
+    - Acceptance criteria:
+        - Before each transcription the log shows the speech segment count and the check's time; transcription and committed text unchanged.
+        - Emulator: a 2 s hold with the silent mic logs 0 segments.
+        - (phone) A spoken sentence logs ≥ 1; time logged for a ~5 s and a ~30 s clip.
+        - (phone) Single words ("Ja", "OK", "Nein") log their counts — data for the 250 ms minimum.
 
 ---
 
