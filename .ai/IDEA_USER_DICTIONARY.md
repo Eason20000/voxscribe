@@ -1,6 +1,6 @@
 # Idea — User dictionary (V2 (c))
 
-*Status: discussion notes, not planned. Last updated 2026-12-11.*
+*Status: discussion notes, not planned. Last updated 2026-12-17.*
 
 Names and jargon Whisper misspells. Collected for a later discussion; a
 `JOB_PLAN_TASK` work plan comes after the open questions are settled.
@@ -41,6 +41,57 @@ all use the word list as `whisper_full_params.initial_prompt`.
 5. **Graceful fallback (to be discussed).** A faulty or missing dictionary is
    not applied; transcription still runs; the user is warned afterwards.
 
+## Test sample (2026-12-17)
+
+Text from a German speech-to-text test video (c't 3003), read aloud by y20k.
+Model `ggml-base-q5_1.bin`, language set to German, no prompt.
+
+> Für mein Smart Home nutze ich Home Assistant auf einem Proxmox-Server mit
+> Ryzen 9. Die Zigbee-Geräte binde ich über Zigbee2MQTT an, das in einem
+> Docker-Container läuft. Ein Raspberry Pi 5 dient als Backup. Auf dem MacBook
+> mit Apple Silicon läuft Whisper lokal und über das MCP-Protokoll greift
+> Claude per API auf Home Assistant zu. Angeschlossen ist alles per USB-C. Der
+> Server braucht im Leerlauf 23,5 Watt, also rund vier Euro im Monat. Mehr dazu
+> gibt's im nächsten Video von c't 3003.
+
+Output:
+
+> Für mein Smart Home nutze ich Home Assistant auf einem Proxmox Server mit
+> Ryzen 9. Die SIG-Bigerete binde ich über SIG-B2MQTT an, das in einem Docker
+> Container läuft. Ein Raspberry Pi 5 dient als Backup. Auf dem Macbook mit
+> Apple Silicon läuft Whisper Local und über das MCP Protokoll greift "Clawed"
+> "Pair API" auf "Home Assistant" zu. Angeschlossen ist alles per USB-C. Der
+> Server braucht im Lärlauf 23,3 Watt, also rund 4 Euro im Monat. Mehr dazu
+> gibt es im nächsten Video von CT-3003.
+
+Errors by kind:
+
+1. **Names/jargon (dictionary target):** Zigbee-Geräte → SIG-Bigerete,
+   Zigbee2MQTT → SIG-B2MQTT, Claude → "Clawed", MacBook → Macbook,
+   c't 3003 → CT-3003. A misheard name can take the next word with it
+   (Geräte).
+   Control words (correct without prompt; must stay correct): Home Assistant,
+   Proxmox, Ryzen 9, Docker, Raspberry Pi 5, Apple Silicon, Whisper, MCP,
+   USB-C.
+2. **English drift:** lokal → Local, per → Pair, quotes around "Clawed",
+   "Pair API", "Home Assistant". Occurs despite fixed German, inside the run
+   of English terms. An English prompt wrapper (FUTO's `Glossary`) may
+   worsen it.
+3. **Style:** hyphens dropped (Proxmox Server, Docker Container, MCP
+   Protokoll), vier → 4, gibt's → gibt es. Whisper imitates prompt style; a
+   German sentence with hyphenated compounds may restore hyphens, a bare list
+   won't.
+4. **Acoustic (not dictionary):** Leerlauf → Lärlauf, 23,5 → 23,3 (silent
+   number error). Likely the small base model.
+
+Consequences:
+- Prompt is the main tool. Garbled forms like "SIG-B2MQTT" are unlikely to be
+  stable, so replacements would chase variants — leave them out of a first
+  version.
+- Entries are exact written forms (case, apostrophe, digits: `c't 3003`,
+  `MacBook`, `Zigbee2MQTT`); the validator must allow them.
+- Five entries are far below the token budget.
+
 ## Open questions
 
 **Format**
@@ -77,6 +128,14 @@ all use the word list as `whisper_full_params.initial_prompt`.
 - On/off switch independent of the file (FUTO has one)?
 - Backup: the file lives outside the app, so it is backed up with the
   user's files — a plus over in-app storage.
-- Spike first: hard-coded list in a debug build, compare prompt formats with
-  the same test words + silent/short clips on the phone. Test words still to
-  collect.
+- Spike first: hard-coded list in a debug build, test sample above on the
+  phone.
+  - Variants: (0) no prompt, (1) plain list, (2) FUTO `(Glossary: …)`,
+    (3) short German sentence.
+  - Score: target words fixed, control words unchanged, English drift
+    gone/worse, hyphens.
+  - Same audio for every variant (run-to-run noise); whether a debug build
+    can feed a fixed WAV is unchecked — may be the first spike step.
+  - Echo check: silent clip + very short clip.
+  - Optional reference: same audio on a larger model, to separate model
+    errors from dictionary effects.
