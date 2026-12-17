@@ -131,6 +131,41 @@ Prompts:
 - Mac baseline (0) differs from the phone output above (Claude, Leerlauf
   correct here): different takes, so phone vs. Mac is not comparable.
 
+### Round 2: English speech, real silence, guards
+
+Same setup. New Pixel clips: English sentence "I use Zigbee2MQTT and ask
+Claude on my MacBook" (7.2 s), room silence (6.2 s, mean −67 dB), fabric
+rubbing (6.7 s, mean −35 dB). VAD: whisper.cpp `--vad` with
+`ggml-silero-v5.1.2.bin` (885 KB).
+
+| Clip | none | `-nth 0.2` | VAD |
+|---|---|---|---|
+| English, `-l en` / auto | ZikB2MQTT; list and sentence both ✓ | — | — |
+| room silence | `* Musik *` / `[Tonkopf]` / `[Motor]` | same | empty |
+| fabric noise | `* Stöhnen *` / `[Wirkliche Musik]` / `[Motor]` | same | empty |
+| digital zeros | free text (round 1) | — | empty |
+| 1.5 s "Für mein" | ✓ | ✓ | ✓ |
+| full sample | ✓ | — | worse |
+
+(Clip rows: no prompt / list / sentence.)
+
+- Format: the German sentence wrapper does not hurt English; list and
+  sentence tie again. → **List** (file = what Whisper sees, no wrapper
+  language, simpler).
+- Energy threshold ruled out: fabric noise (−35 dB) ≈ speech (−31 to −33 dB).
+- `no_speech_thold` has no effect, even at 0.2.
+- VAD blocks every speechless clip with or without prompt and keeps short
+  speech. As a segmenter it degrades the full sample (Epicylicon, Learlauf,
+  "also und", "Mehr dazu gibt's" lost). → **VAD as yes/no gate only**:
+  `whisper_vad_detect_speech` (`whisper.h`), then transcribe the uncut
+  audio. Gate mode untested.
+- Real silence/noise gives sound annotations; only digital zeros gave free
+  text (mic privacy toggle may deliver zeros — unchecked).
+- The gate helps without a dictionary too: the app commits annotations like
+  `* Musik *` today. Possible separate task first.
+- VAD model would ship in the APK. Silero licence (MIT?) unchecked —
+  needed for F-Droid.
+
 ## Open questions
 
 **Format**
@@ -167,6 +202,7 @@ Prompts:
 - On/off switch independent of the file (FUTO has one)?
 - Backup: the file lives outside the app, so it is backed up with the
   user's files — a plus over in-app storage.
-- Spike done on the Mac (see Spike results). Format: list or German
-  sentence? Silence guard: energy or `no_speech`? Still open: confirm the
-  chosen format on the phone; optional reference run on a larger model.
+- Spike done on the Mac (see Spike results). Proposed: list format, VAD
+  gate. Still open: y20k's decision; gate test via
+  `whisper_vad_detect_speech`; Silero licence; gate as separate task first?;
+  confirm on the phone; optional reference run on a larger model.
