@@ -17,9 +17,11 @@ all use the word list as `whisper_full_params.initial_prompt`.
   (`whisper.cpp` `whisper_full`); the prompt can still shift spelling/style.
 - Prompt format open: FUTO's `(Glossary: a, b)` vs plain list vs short
   sentence. Concern with FUTO's: English "Glossary" before German speech;
-  brackets resemble Whisper's sound annotations ("(music)").
+  brackets resemble Whisper's sound annotations ("(music)"). Spike: FUTO's
+  breaks words; list and sentence equal.
 - Silent/short clips can read the list back. Guard (Handy
   `echoes_vocabulary`): ≥ 3 list words in list order, little else → discard.
+  Spike: silence produced free German text instead, which this guard misses.
 - Optional: exact, case-insensitive find → replace in `TranscriptProcessor`
   for fixed misrecognitions (Superwhisper "replacements"). No fuzzy matching
   (Handy's Soundex fallback is English-only).
@@ -87,10 +89,47 @@ Errors by kind:
 Consequences:
 - Prompt is the main tool. Garbled forms like "SIG-B2MQTT" are unlikely to be
   stable, so replacements would chase variants — leave them out of a first
-  version.
+  version. Exception: stable garbles (see spike results, "CT-3003").
 - Entries are exact written forms (case, apostrophe, digits: `c't 3003`,
   `MacBook`, `Zigbee2MQTT`); the validator must allow them.
 - Five entries are far below the token budget.
+
+## Spike results (2026-12-17)
+
+whisper-cli from the vendored whisper.cpp (v1.9.3), Mac CPU (no Metal/BLAS),
+`ggml-base-q5_1.bin`, `-l de -nt -bs 1` (greedy, like the app; fallback and
+`no_context` at defaults on both sides). Audio: y20k reading the test sample
+on the Pixel (42.8 s, 16 kHz mono). One take, one run per variant.
+
+Prompts:
+- (1) list: `Zigbee, Zigbee2MQTT, Claude, MacBook, c't 3003`
+- (2) FUTO: `(Glossary: Zigbee, Zigbee2MQTT, Claude, MacBook, c't 3003)`
+- (3) sentence: `Im Text kommen vor: Zigbee, Zigbee2MQTT, Claude, MacBook und c't 3003.`
+
+| | (0) none | (1) list | (2) FUTO | (3) sentence |
+|---|---|---|---|---|
+| Zigbee-Geräte | SIG-BIG-Geräte | ✓ | Zigbee Geräte | ✓ |
+| Zigbee2MQTT | SIG-B2MQTT | ✓ | ✓ | ✓ |
+| Claude | ✓ | ✓ | Claud/API | ✓ |
+| MacBook | Macbook | ✓ | ✓ | ✓ |
+| c't 3003 | CT-3003 | CT-3003 | CT-3003 | CT-3003 |
+| hyphens (Docker-Container, MCP-Protokoll) | ✓ | ✓ | lost | ✓ |
+| gibt's | gibt es | ✓ | ✓ | ✓ |
+| 5 s silence | `* Musik *` | "und ein paar Leute, die sind ja nicht so gut." | `(Glossary)` | "Ich bin ein bisschen mehr als ich." |
+| 1.5 s clip ("Für mein") | ✓ | "für mein" | ✓ | ✓ |
+
+- (1) and (3) gave identical sample output: 4 of 5 targets fixed, no control
+  word changed. (2) breaks words and hyphens — drop it.
+- "CT-3003" is stable (phone and Mac, all variants) → a find → replace case.
+- Unchanged in all variants (not prompt-fixable): Local, 23,3, Proxmox
+  Server, Pi 5 → Pi, dropped "Der".
+- Any prompt turns silence into plausible German, not a list echo — Handy's
+  guard would miss it. The app already commits `* Musik *` today
+  (`TranscriptProcessor` passes through, `commitTranscript` rejects only
+  blank). → The dictionary needs a silence guard before Whisper (sample
+  energy threshold, or whisper's `no_speech` probability); untested.
+- Mac baseline (0) differs from the phone output above (Claude, Leerlauf
+  correct here); whether the phone output was the same take is unknown.
 
 ## Open questions
 
@@ -128,14 +167,6 @@ Consequences:
 - On/off switch independent of the file (FUTO has one)?
 - Backup: the file lives outside the app, so it is backed up with the
   user's files — a plus over in-app storage.
-- Spike first: hard-coded list in a debug build, test sample above on the
-  phone.
-  - Variants: (0) no prompt, (1) plain list, (2) FUTO `(Glossary: …)`,
-    (3) short German sentence.
-  - Score: target words fixed, control words unchanged, English drift
-    gone/worse, hyphens.
-  - Same audio for every variant (run-to-run noise); whether a debug build
-    can feed a fixed WAV is unchecked — may be the first spike step.
-  - Echo check: silent clip + very short clip.
-  - Optional reference: same audio on a larger model, to separate model
-    errors from dictionary effects.
+- Spike done on the Mac (see Spike results). Format: list or German
+  sentence? Silence guard: energy or `no_speech`? Still open: confirm the
+  chosen format on the phone; optional reference run on a larger model.
