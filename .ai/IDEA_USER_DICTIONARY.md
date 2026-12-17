@@ -165,6 +165,9 @@ rubbing (6.7 s, mean −35 dB). VAD: whisper.cpp `--vad` with
   `* Musik *` today. Possible separate task first.
 - VAD model would ship in the APK. Silero licence (MIT?) unchecked —
   needed for F-Droid.
+- Rounds 1–2 ran on whisper.cpp v1.9.3. Re-run of list prompt on v1.9.6:
+  English and no-prompt outputs identical; German sample keeps the target
+  words but loses the hyphens again — the prompt's hyphen effect is fragile.
 
 ## Open questions
 
