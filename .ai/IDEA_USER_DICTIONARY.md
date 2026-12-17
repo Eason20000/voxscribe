@@ -129,7 +129,7 @@ Prompts:
   blank). → The dictionary needs a silence guard before Whisper (sample
   energy threshold, or whisper's `no_speech` probability); untested.
 - Mac baseline (0) differs from the phone output above (Claude, Leerlauf
-  correct here); whether the phone output was the same take is unknown.
+  correct here): different takes, so phone vs. Mac is not comparable.
 
 ## Open questions
 
