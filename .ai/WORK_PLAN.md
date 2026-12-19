@@ -4,33 +4,30 @@
 
 ---
 
-## F: Speech gate
+## F: Speech check
 
-Clips without speech never reach Whisper: a voice activity check (Silero VAD,
-bundled) runs first; no speech → no transcription, the existing "Nothing
-recognized" hint. `WhisperBridge.transcribe` already strips `[…]` annotations;
-what gets through today: asterisk annotations (`* Musik *`) and invented text
-on digital zeros. Prerequisite for the user dictionary, whose prompt turns
-silence into invented text. Evidence: `.ai/IDEA_USER_DICTIONARY.md`, Spike
-results. No settings switch; VAD failure fails open — Whisper runs as today
-(y20k, 2026-12-17).
+Formerly "Speech gate". A voice activity check (Silero VAD, bundled) runs on
+every clip, but Whisper always runs: the check misses whispered speech, and a
+gate would lose it. The check later decides whether Whisper gets the user
+dictionary as a prompt (own task, `.ai/IDEA_USER_DICTIONARY.md`). Until then it
+is only logged. No settings switch (y20k, 2026-12-17).
 
 ### Phases
 
 | Phase | Name | Description | Depends on |
 |-------|------|-------------|------------|
 | P1    | Native VAD check | Silero v6.2.0 (MIT) as an app asset; the JNI loads it through the existing fd loader and decides speech yes/no from the segment count; `WhisperBridge` exposes the result. | — |
-| P2    | Gate in the transcription flow | `WhisperBridge` skips Whisper when the check finds no speech; the empty transcript brings up the existing "Nothing recognized" hint. | P1 |
+| P2    | Strip asterisk annotations | `* Musik *` is removed from the transcript like `[Musik]`. | — |
 | P3    | Release groundwork | Silero licence notice (README / LICENSE), brief, `scanignore` line for the F-Droid recipe, ready as a merge request before the next release. | P1 |
 
 ### Notes and risks
 
-- Gate path verified on the Mac (whisper.cpp v1.9.6, Silero v6.2.0, `vad-speech-segments`): digital zeros, room silence, fabric noise → 0 segments; 1.5 s clip, English sentence, German sample → ≥ 1. `whisper_vad_detect_speech` reports only success; the verdict is `whisper_vad_segments_n_segments` from the probabilities. Untested in the app.
-- One-word clips may fall under `min_speech_duration_ms` (default 250 ms) and be dropped — phone checks with single words; the parameter can be tuned.
-- Emulator has no real audio: core acceptance criteria are phone checks.
+- Check verified on the Mac (whisper.cpp v1.9.6, Silero v6.2.0, `vad-speech-segments`): digital zeros, room silence, fabric noise → 0 segments; 1.5 s clip, English sentence, German sample → ≥ 1. `whisper_vad_detect_speech` reports only success; the verdict is `whisper_vad_segments_n_segments` from the probabilities. Tested in the app with P1.2.
+- Minimum speech length is 100 ms, not the default 250 ms, which missed "Ab" (P1.2).
+- Emulator has no real audio: recorded clips go through a throwaway build whose `RecorderHelper.stop()` returns a PCM file; timing needs the phone.
 - APK grows by 885 KB.
 - F-Droid: no explicit policy on model weights; precedent Diktafon (`cz.mod42.diktafon`, 2026-07-23) and Notes Tech (`com.filestech.notes_tech`, 2026-09-14) ship the ggml Silero file with `scanignore`. The recipe MR must land before the release that brings the file.
-- Asset loading: Kotlin reads the asset into a byte array, native loads from that buffer (y20k's choice over an `AssetFileDescriptor` with offset/length + `noCompress`, or a copy in app storage). The VAD context lives in `WhisperBridge` beside the Whisper context — loaded and released with it — so P2 only adds the decision.
+- Asset loading: Kotlin reads the asset into a byte array, native loads from that buffer (y20k's choice over an `AssetFileDescriptor` with offset/length + `noCompress`, or a copy in app storage). The VAD context lives in `WhisperBridge` beside the Whisper context — loaded and released with it.
 - P1 has two iterations: a third would be untestable on its own.
 
 ### Iterations
@@ -58,18 +55,16 @@ results. No settings switch; VAD failure fails open — Whisper runs as today
         - (phone) A spoken sentence logs ≥ 1; time logged for a ~5 s and a ~30 s clip.
         - (phone) Single words ("Ja", "OK", "Nein") log their counts — data for the 250 ms minimum.
 
-#### Phase P2 — Gate in the transcription flow
+#### Phase P2 — Strip asterisk annotations
 
-One iteration: smaller parts would not be testable on their own.
+P2.1 (a clip without speech never reaches Whisper) was dropped, see the work log.
 
-- [ ] **P2.1 — A clip without speech never reaches Whisper**
+- [ ] **P2.2 — Asterisk annotations never reach the text field**
     - Allowed files:
         - `app/src/main/java/org/y20k/voxscribe/WhisperBridge.kt`
     - Acceptance criteria:
-        - Emulator, silent mic: the log shows 0 segments and no transcription; "Nothing recognized" appears, the field stays unchanged.
-        - Emulator, recorded clips: room silence and fabric noise commit nothing; the sentences and all 20 single words still reach Whisper.
-        - Emulator, broken VAD asset: Whisper runs as before.
-        - (phone) A normal, a quiet and a whispered sentence all come through; check time logged for a ~5 s and a ~30 s clip — over 0.5 s for the ~30 s clip: stop and decide.
+        - Emulator, recorded clips: fabric noise commits no annotation; a clip with nothing else shows "Nothing recognized".
+        - Emulator, recorded clips: the sentences and all 20 single words come out as before.
 
 ---
 

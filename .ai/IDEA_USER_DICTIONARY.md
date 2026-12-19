@@ -1,6 +1,6 @@
 # Idea — User dictionary (V2 (c))
 
-*Status: discussion notes, not planned. Last updated 2026-12-17.*
+*Status: discussion notes, not planned. Last updated 2026-12-19.*
 
 Names and jargon Whisper misspells. Collected for a later discussion; a
 `JOB_PLAN_TASK` work plan comes after the open questions are settled.
@@ -163,12 +163,25 @@ rubbing (6.7 s, mean −35 dB). VAD: whisper.cpp `--vad` with
   text (mic privacy toggle may deliver zeros — unchecked).
 - The gate helps without a dictionary too: `[…]` annotations are stripped
   already, but asterisk ones like `* Musik *` are committed today. Now its
-  own task, `F: Speech gate` (`.ai/WORK_PLAN.md`).
+  own task, `F: Speech check` (`.ai/WORK_PLAN.md`).
 - VAD model would ship in the APK. Silero licence: MIT (checked
   2026-12-17); F-Droid precedent in the work plan.
 - Rounds 1–2 ran on whisper.cpp v1.9.3. Re-run of list prompt on v1.9.6:
   English and no-prompt outputs identical; German sample keeps the target
   words but loses the hyphens again — the prompt's hyphen effect is fragile.
+
+### Round 3: the prompt on silence, whispering (2026-12-19)
+
+whisper.cpp v1.9.6, otherwise the same setup. 10 speechless clips (room
+silence, fabric noise, breath, pauses; partly cut from the same recordings):
+
+- No prompt: only annotations (`[…]` or `*…*`), no invented words.
+- List: "Zwei" in 3 of 10, otherwise annotations. Sentence: free text in 1 of 10.
+- Whispered clips: similar or better with a prompt.
+- → **The speech check picks the prompt, not whether Whisper runs:** speech →
+  with the list, no speech → without. A missed whisper then loses only the
+  list's help. Replaces the gate from round 2; the check is in
+  `WhisperBridge`, logged only (`F: Speech check`).
 
 ## Open questions
 
@@ -206,7 +219,6 @@ rubbing (6.7 s, mean −35 dB). VAD: whisper.cpp `--vad` with
 - On/off switch independent of the file (FUTO has one)?
 - Backup: the file lives outside the app, so it is backed up with the
   user's files — a plus over in-app storage.
-- Spike done on the Mac (see Spike results). Proposed: list format, VAD
-  gate. Still open: y20k's decision; gate test via
-  `whisper_vad_detect_speech`; Silero licence; gate as separate task first?;
-  confirm on the phone; optional reference run on a larger model.
+- Spike done on the Mac (see Spike results). Settled: list format, speech
+  check picks the prompt. Still open: confirm on the phone, including the
+  check's time; optional reference run on a larger model.

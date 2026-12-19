@@ -4,13 +4,13 @@
 
 <!-- One short paragraph: active task, next iteration, anything blocked. Read this first when resuming. -->
 
-Task F: Speech gate. Phase P1 done (`e79a8d1`, `26a046c`, 2026-12-19). P2 planned. Next: P2.1. Nothing blocked.
+Task F: Speech check (formerly Speech gate), re-planned 2026-12-19. Phase P1 done (`e79a8d1`, `26a046c`). Next: P2.2. P3 must be done before the next release — P1 is on `main`.
 
 ## Open issues
 
 <!-- Things noticed but out of scope, blockers, questions for future you. -->
 
-- Speech check time on the phone not measured (~5 s and ~30 s clips) — moved from P1.2 to P2's phone test (y20k, 2026-12-19).
+- Speech check time on the phone not measured (~5 s and ~30 s clips) — for the dictionary task, where the check starts to matter.
 
 ## Decisions
 
@@ -18,7 +18,7 @@ Task F: Speech gate. Phase P1 done (`e79a8d1`, `26a046c`, 2026-12-19). P2 planne
 - YYYY-MM-DD — <decision>. Why: <reason>. Alternatives considered: <if any>.
 -->
 
-- 2026-12-19 — Speech gate: a VAD computation that breaks off midway is not detected (P2). whisper.cpp still reports success then (`whisper_vad_detect_speech_no_reset`, error only in the log), so a spoken clip could be dropped. Why: on the CPU only expected when memory runs out; the user sees "Nothing recognized" and dictates again. Alternatives considered: mark the probabilities before each check and test the last one — relies on whisper.cpp internals, failure not reproducible.
+- 2026-12-19 — The speech check does not decide whether Whisper runs, only whether it gets the dictionary prompt (P2.1 dropped). Why: at threshold 0.5 the check rejects whispered speech (peak 0.21) that Whisper still transcribes; a missed clip then costs the prompt, not the text. Alternatives considered: gate with threshold 0.15 (fabric noise peaks at 0.096, the weakest whispered piece at 0.14 — one noise recording only); no check at all (a word list turns some silent clips into "Zwei").
 - 2026-12-19 — Speech check: minimum speech length 100 ms instead of whisper's 250 ms (P1.2). Why: 250 ms missed "Ab" in both recordings; 150 ms only just catches it, speechless clips stay at 0 segments even at 50 ms. Alternatives considered: 150 ms, 200 ms.
 - 2026-10-29 — `?: return` null guards count as early returns (P4, P5). Why: house rule and survey S3 include guard clauses. Alternatives considered: keep them as idiomatic Kotlin with an exception note.
 - 2026-10-29 — Loop `break`s are not early returns (P5: `ModelHelper.readModelState`). Why: they end a loop, not the function. Alternatives considered: rewrite the header read loop with a condition.
@@ -34,6 +34,10 @@ Newest first.
     - `path/to/file`
 - Notes: decisions made, issues encountered, things to watch next time.
 -->
+
+### 2026-12-19 — Revision — P2.1 dropped, task F re-planned as "Speech check"
+- Outcome: P2.1 implemented and tested, then discarded uncommitted; replaced by P2.2, the dictionary part moves to its own task
+- Notes: Gate on the emulator worked as planned (speechless clips skipped Whisper, 20 of 20 words and all sentences passed, broken VAD asset → Whisper runs), but of y20k's whispered clip the second sentence was rejected on its own (VAD peak 0.21; first sentence 0.83; quiet voice 1.00). Comparable apps: Handy Silero at 0.3 with an off switch, VoiceInk 0.5 with an off switch, Transcribro transcribes everything if the VAD found nothing, FUTO filters known inventions from the result.
 
 ### 2026-12-19 — Phase P1 complete
 - Outcome: done
