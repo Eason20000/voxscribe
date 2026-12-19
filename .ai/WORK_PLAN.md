@@ -91,6 +91,48 @@ that it spells them correctly. Design and evidence:
 - `F: Speech check` P3 (licence, F-Droid recipe) comes after P4 and only if Silero stays; otherwise the model comes out before the release.
 - P2 and P4 need 10 to 20 real words from y20k, ideally with a recording.
 
+### Iterations
+
+#### Phase P1 — Dictionary file
+
+`Keys.kt`, `strings.xml` and the icon only get a few lines, hence more than
+three files. New strings in English; translations via Weblate. Provisional
+limits: 50 characters per line, 600 overall.
+
+- [ ] **P1.1 — A dictionary file can be picked and is remembered**
+    - Allowed files:
+        - `app/src/main/java/org/y20k/voxscribe/SettingsFragment.kt`
+        - `app/src/main/java/org/y20k/voxscribe/helpers/PreferencesHelper.kt`
+        - `app/src/main/java/org/y20k/voxscribe/Keys.kt`
+        - `app/src/main/res/values/strings.xml`
+        - `app/src/main/res/drawable/` (one new icon)
+    - Acceptance criteria:
+        - New category "Dictionary" below "Model" with the row "Dictionary file"; without a file: "No dictionary selected".
+        - After a pick the row shows the file name, also after restarting the app and the emulator.
+        - Read access is kept, write access too where the provider grants it; the model's access is unaffected.
+        - Keeping and releasing file access is one piece of code shared with the model.
+
+- [ ] **P1.2 — A faulty file is recognised and the reason shown**
+    - Allowed files:
+        - `app/src/main/java/org/y20k/voxscribe/helpers/DictionaryHelper.kt` (new)
+        - `app/src/main/java/org/y20k/voxscribe/SettingsFragment.kt`
+        - `app/src/main/java/org/y20k/voxscribe/Keys.kt`
+        - `app/src/main/res/values/strings.xml`
+    - Acceptance criteria:
+        - A good file shows its name and the number of entries; blank lines and `#` comments don't count, Windows line endings and umlauts work.
+        - A picked file that isn't text, is empty, has a line that's too long (with its number) or is too long overall is rejected with its reason; the previous dictionary stays.
+        - File changed or deleted later → the row shows the reason on return to settings.
+        - A huge file is rejected without being read in full.
+
+- [ ] **P1.3 — The dictionary can be removed**
+    - Allowed files:
+        - `app/src/main/java/org/y20k/voxscribe/SettingsFragment.kt`
+        - `app/src/main/java/org/y20k/voxscribe/helpers/PreferencesHelper.kt`
+        - `app/src/main/res/values/strings.xml`
+    - Acceptance criteria:
+        - With a file selected, the row opens a dialog with "Choose another file" and "Remove"; without one it opens the picker.
+        - "Remove" → "No dictionary selected", file access released, the file itself untouched; the model still works.
+
 ---
 
 ## Archive
