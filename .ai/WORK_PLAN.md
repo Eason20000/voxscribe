@@ -20,7 +20,7 @@ results. No settings switch; VAD failure fails open — Whisper runs as today
 | Phase | Name | Description | Depends on |
 |-------|------|-------------|------------|
 | P1    | Native VAD check | Silero v6.2.0 (MIT) as an app asset; the JNI loads it through the existing fd loader and decides speech yes/no from the segment count; `WhisperBridge` exposes the result. | — |
-| P2    | Gate in the transcription flow | `VoiceInputService` asks the check before Whisper; no speech → no Whisper, existing "Nothing recognized" hint. Settle when the VAD model loads and is released. | P1 |
+| P2    | Gate in the transcription flow | `WhisperBridge` skips Whisper when the check finds no speech; the empty transcript brings up the existing "Nothing recognized" hint. | P1 |
 | P3    | Release groundwork | Silero licence notice (README / LICENSE), brief, `scanignore` line for the F-Droid recipe, ready as a merge request before the next release. | P1 |
 
 ### Notes and risks
@@ -57,6 +57,19 @@ results. No settings switch; VAD failure fails open — Whisper runs as today
         - Emulator: a 2 s hold with the silent mic logs 0 segments.
         - (phone) A spoken sentence logs ≥ 1; time logged for a ~5 s and a ~30 s clip.
         - (phone) Single words ("Ja", "OK", "Nein") log their counts — data for the 250 ms minimum.
+
+#### Phase P2 — Gate in the transcription flow
+
+One iteration: smaller parts would not be testable on their own.
+
+- [ ] **P2.1 — A clip without speech never reaches Whisper**
+    - Allowed files:
+        - `app/src/main/java/org/y20k/voxscribe/WhisperBridge.kt`
+    - Acceptance criteria:
+        - Emulator, silent mic: the log shows 0 segments and no transcription; "Nothing recognized" appears, the field stays unchanged.
+        - Emulator, recorded clips: room silence and fabric noise commit nothing; the sentences and all 20 single words still reach Whisper.
+        - Emulator, broken VAD asset: Whisper runs as before.
+        - (phone) A normal, a quiet and a whispered sentence all come through; check time logged for a ~5 s and a ~30 s clip — over 0.5 s for the ~30 s clip: stop and decide.
 
 ---
 

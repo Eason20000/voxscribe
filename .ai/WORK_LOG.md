@@ -4,14 +4,13 @@
 
 <!-- One short paragraph: active task, next iteration, anything blocked. Read this first when resuming. -->
 
-Task F: Speech gate. Phase P1 done (`e79a8d1`, `26a046c`, 2026-12-19). Next: plan P2 via `JOB_PLAN_TASK.md`. Nothing blocked.
+Task F: Speech gate. Phase P1 done (`e79a8d1`, `26a046c`, 2026-12-19). P2 planned. Next: P2.1. Nothing blocked.
 
 ## Open issues
 
 <!-- Things noticed but out of scope, blockers, questions for future you. -->
 
 - Speech check time on the phone not measured (~5 s and ~30 s clips) — moved from P1.2 to P2's phone test (y20k, 2026-12-19).
-- P2: whisper.cpp's VAD reports success even if its computation breaks off midway (`whisper_vad_detect_speech_no_reset`, error only in the log) — a 0 can then be wrong, and the gate would not fail open.
 
 ## Decisions
 
@@ -19,6 +18,7 @@ Task F: Speech gate. Phase P1 done (`e79a8d1`, `26a046c`, 2026-12-19). Next: pla
 - YYYY-MM-DD — <decision>. Why: <reason>. Alternatives considered: <if any>.
 -->
 
+- 2026-12-19 — Speech gate: a VAD computation that breaks off midway is not detected (P2). whisper.cpp still reports success then (`whisper_vad_detect_speech_no_reset`, error only in the log), so a spoken clip could be dropped. Why: on the CPU only expected when memory runs out; the user sees "Nothing recognized" and dictates again. Alternatives considered: mark the probabilities before each check and test the last one — relies on whisper.cpp internals, failure not reproducible.
 - 2026-12-19 — Speech check: minimum speech length 100 ms instead of whisper's 250 ms (P1.2). Why: 250 ms missed "Ab" in both recordings; 150 ms only just catches it, speechless clips stay at 0 segments even at 50 ms. Alternatives considered: 150 ms, 200 ms.
 - 2026-10-29 — `?: return` null guards count as early returns (P4, P5). Why: house rule and survey S3 include guard clauses. Alternatives considered: keep them as idiomatic Kotlin with an exception note.
 - 2026-10-29 — Loop `break`s are not early returns (P5: `ModelHelper.readModelState`). Why: they end a loop, not the function. Alternatives considered: rewrite the header read loop with a condition.
