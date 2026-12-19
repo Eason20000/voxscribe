@@ -26,6 +26,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.y20k.voxscribe.helpers.ModelHelper
 import org.y20k.voxscribe.helpers.PreferencesHelper
+import java.io.IOException
 
 
 /*
@@ -37,12 +38,20 @@ object WhisperBridge {
     private val TAG: String = WhisperBridge::class.java.simpleName
 
 
+    /* Asset name of the bundled Silero VAD (voice activity detection) model */
+    private const val VAD_MODEL_ASSET: String = "ggml-silero-v6.2.0.bin"
+
+
     /* All native access runs here — whisper contexts are not thread-safe, one task at a time serializes them */
     private val whisperDispatcher: CoroutineDispatcher = Dispatchers.IO.limitedParallelism(1)
 
 
     /* Pointer to the native whisper context — 0 while no model is loaded; only touched on whisperDispatcher */
     private var contextPtr: Long = 0L
+
+
+    /* Pointer to the native VAD context — loaded and released with the whisper context, 0 if its load failed; only touched on whisperDispatcher */
+    private var vadContextPtr: Long = 0L
 
 
     /* The stored model URI the resident context was loaded from — decides reuse vs. reload; only touched on whisperDispatcher */
@@ -85,6 +94,7 @@ object WhisperBridge {
                 if (contextPtr != 0L) {
                     loadedModelUri = storedUri
                     Log.i(TAG, "Model loaded in ${SystemClock.elapsedRealtime() - startTime} ms.")
+                    loadVadContext(context)
                     true
                 } else {
                     Log.e(TAG, "Unable to load the model: not a usable ggml model file.")
@@ -136,12 +146,33 @@ object WhisperBridge {
     }
 
 
-    /* Frees the native context and forgets the loaded model — only call while on whisperDispatcher */
+    /* Loads the bundled VAD model — a failure is only logged, transcription works without it; only call while on whisperDispatcher */
+    private fun loadVadContext(context: Context) {
+        val startTime: Long = SystemClock.elapsedRealtime()
+        try {
+            vadContextPtr = nativeInitVad(context.assets.open(VAD_MODEL_ASSET).use { it.readBytes() })
+        } catch (e: IOException) {
+            Log.e(TAG, "Unable to read the VAD model asset.", e)
+        }
+        if (vadContextPtr != 0L) {
+            Log.i(TAG, "VAD model loaded in ${SystemClock.elapsedRealtime() - startTime} ms.")
+        } else {
+            Log.e(TAG, "Unable to load the VAD model.")
+        }
+    }
+
+
+    /* Frees the native contexts and forgets the loaded model — only call while on whisperDispatcher */
     private fun releaseContext() {
         if (contextPtr != 0L) {
             nativeRelease(contextPtr)
             contextPtr = 0L
             loadedModelUri = null
+        }
+        if (vadContextPtr != 0L) {
+            nativeReleaseVad(vadContextPtr)
+            vadContextPtr = 0L
+            Log.i(TAG, "VAD model released.")
         }
     }
 
@@ -150,5 +181,7 @@ object WhisperBridge {
     private external fun nativeInit(fd: Int): Long
     private external fun nativeTranscribe(contextPtr: Long, samples: FloatArray, language: String?): ByteArray?
     private external fun nativeRelease(contextPtr: Long)
+    private external fun nativeInitVad(model: ByteArray): Long
+    private external fun nativeReleaseVad(vadContextPtr: Long)
 
 }

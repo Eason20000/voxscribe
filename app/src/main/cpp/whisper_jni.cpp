@@ -15,7 +15,9 @@
 #include <jni.h>
 #include <android/log.h>
 #include <errno.h>
+#include <string.h>
 #include <unistd.h>
+#include <algorithm>
 #include <exception>
 #include <string>
 #include "whisper.h"
@@ -86,6 +88,36 @@ static void fd_loader_close(void * ctx) {
 }
 
 
+/* Model-loader callbacks reading from a memory buffer — used for the VAD model, which Kotlin
+   hands over as a byte array. Same contract as above: eof() turns true once a read has hit the end. */
+struct buffer_loader_context {
+    const char * data;
+    size_t size;
+    size_t position;
+    bool eof;
+};
+
+static size_t buffer_loader_read(void * ctx, void * output, size_t read_size) {
+    struct buffer_loader_context * loader_context = (struct buffer_loader_context *) ctx;
+    const size_t available = std::min(read_size, loader_context->size - loader_context->position);
+    memcpy(output, loader_context->data + loader_context->position, available);
+    loader_context->position += available;
+    if (available < read_size) {
+        loader_context->eof = true;
+    }
+    return available;
+}
+
+static bool buffer_loader_eof(void * ctx) {
+    return ((struct buffer_loader_context *) ctx)->eof;
+}
+
+static void buffer_loader_close(void * ctx) {
+    // nothing to close — the buffer belongs to the caller
+    (void) ctx;
+}
+
+
 /* Loads a ggml model from a file descriptor and returns the whisper context as an opaque
    pointer — 0 on failure. Takes ownership of the fd: whisper calls the loader's close
    callback on both the success and the failure path. */
@@ -101,6 +133,34 @@ Java_org_y20k_voxscribe_WhisperBridge_nativeInit(JNIEnv * env, jobject thiz, jin
     loader.close = fd_loader_close;
     struct whisper_context * context = whisper_init_with_params(&loader, whisper_context_default_params());
     return (jlong) context;
+}
+
+
+/* Loads the VAD (voice activity detection) model from a byte array and returns the VAD context
+   as an opaque pointer — 0 on failure. The array is only needed during the call. */
+extern "C" JNIEXPORT jlong JNICALL
+Java_org_y20k_voxscribe_WhisperBridge_nativeInitVad(JNIEnv * env, jobject thiz, jbyteArray model) {
+    (void) thiz;
+    jbyte * model_arr = env->GetByteArrayElements(model, nullptr);
+    struct buffer_loader_context loader_context = { (const char *) model_arr, (size_t) env->GetArrayLength(model), 0, false };
+    struct whisper_model_loader loader = {};
+    loader.context = &loader_context;
+    loader.read = buffer_loader_read;
+    loader.eof = buffer_loader_eof;
+    loader.close = buffer_loader_close;
+
+    // the VAD loader can throw — an exception crossing this JNI boundary would abort the process
+    struct whisper_vad_context * vad_context = nullptr;
+    try {
+        vad_context = whisper_vad_init_with_params(&loader, whisper_vad_default_context_params());
+    } catch (const std::exception & exception) {
+        __android_log_print(ANDROID_LOG_ERROR, TAG, "whisper_vad_init_with_params threw: %s", exception.what());
+    } catch (...) {
+        __android_log_print(ANDROID_LOG_ERROR, TAG, "whisper_vad_init_with_params threw an unknown exception.");
+    }
+
+    env->ReleaseByteArrayElements(model, model_arr, JNI_ABORT);
+    return (jlong) vad_context;
 }
 
 
@@ -176,4 +236,13 @@ Java_org_y20k_voxscribe_WhisperBridge_nativeRelease(JNIEnv * env, jobject thiz, 
     (void) env;
     (void) thiz;
     whisper_free((struct whisper_context *) context_ptr);
+}
+
+
+/* Frees the VAD context — safe to call with 0 (whisper_vad_free is NULL-guarded) */
+extern "C" JNIEXPORT void JNICALL
+Java_org_y20k_voxscribe_WhisperBridge_nativeReleaseVad(JNIEnv * env, jobject thiz, jlong vad_context_ptr) {
+    (void) env;
+    (void) thiz;
+    whisper_vad_free((struct whisper_vad_context *) vad_context_ptr);
 }
