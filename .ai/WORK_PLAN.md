@@ -68,6 +68,31 @@ P2.1 (a clip without speech never reaches Whisper) was dropped, see the work log
 
 ---
 
+## F: User dictionary
+
+A user-owned text file with names and jargon goes to Whisper as a prompt, so
+that it spells them correctly. Design and evidence:
+`.ai/IDEA_USER_DICTIONARY.md`, Decisions. The next release ships with it.
+
+### Phases
+
+| Phase | Name | Description | Depends on |
+|-------|------|-------------|------------|
+| P1    | Dictionary file | Pick and remove a file in settings; Voxscribe checks it and shows the number of entries or the exact fault. Dictation unchanged. | — |
+| P2    | Words reach Whisper | The list goes to Whisper as a prompt when the speech check finds speech; file read fresh for each dictation, a faulty one isn't used. | P1 |
+| P3    | Warning and editing | The panel briefly warns about a faulty file after each dictation; settings gets the "Edit dictionary" row. | P1, P2 |
+| P4    | Measure and document | Phone test with y20k's real words: hit rate, timing, "Zwei" on silent clips. Decide whether Silero stays. Dictionary in the README. | P2, P3 |
+
+### Notes and risks
+
+- The prompt is a nudge, not a guarantee: 4 of 5 target words right in the spike.
+- Size limit: provisional in P1, replaced in P2 by one measured in tokens.
+- Which editors write back to the file only shows in P3; if hardly any do, drop the row.
+- `F: Speech check` P3 (licence, F-Droid recipe) comes after P4 and only if Silero stays; otherwise the model comes out before the release.
+- P2 and P4 need 10 to 20 real words from y20k, ideally with a recording.
+
+---
+
 ## Archive
 
 _None._
