@@ -1,9 +1,9 @@
 # Idea — User dictionary (V2 (c))
 
-*Status: discussion notes, not planned. Last updated 2026-12-19.*
+*Status: design decided (see Decisions), not yet planned. Last updated 2026-12-19.*
 
-Names and jargon Whisper misspells. Collected for a later discussion; a
-`JOB_PLAN_TASK` work plan comes after the open questions are settled.
+Names and jargon Whisper misspells. Sections above "Decisions" are the research
+behind them; where they differ, the decisions count.
 
 ## Mechanism (researched 2026-12-11)
 
@@ -183,42 +183,31 @@ silence, fabric noise, breath, pauses; partly cut from the same recordings):
   list's help. Replaces the gate from round 2; the check is in
   `WhisperBridge`, logged only (`F: Speech check`).
 
-## Open questions
+## Decisions (y20k, 2026-12-19)
 
-**Format**
-- Plain UTF-8 text, one entry per line? `#` comments? Blank lines allowed?
-- Replacements in the same file (`wrong → right` lines) or words only?
-- Limits: max entries / token budget (~223 incl. format wrapper), max line
-  length, max file size. Token count needs the model's tokenizer — count in
-  native code, or approximate in Kotlin?
-- File extension / MIME type for the picker filter (`text/plain`)?
+- **File:** plain UTF-8 text, one entry per line. Blank lines are ignored, lines
+  starting with `#` are comments. One list for all languages.
+- **Words only** in the first version. Replacements (`CT-3003 → c't 3003`) can
+  follow later without breaking existing files.
+- **Faulty file:** not used at all, dictation still goes through, the user is
+  warned. Faulty = not text, empty, a line too long, too much text overall.
+- **Warning:** briefly in the panel, in the slot of "Nothing recognized", after
+  every dictation while the problem lasts. The exact reason is in settings
+  ("line 12 is too long", "file not found"). No permanent banner.
+- **Reading:** fresh for every dictation, off the main thread. No cache.
+- **Switch:** none. Picking a file turns the dictionary on, removing it off.
+- **Edit row in settings**, only while a file is selected: `ACTION_VIEW` with the
+  file's URI and read + write grant, message if no app handles it. Not
+  `ACTION_SEND`: that hands over a copy. The pick therefore asks for write access
+  too; Voxscribe never writes itself. Manifests checked 2026-12-19: Markor and
+  billthefarmer's Editor take `VIEW` and `EDIT`, Fossify Notes and Material Files
+  only `VIEW`, Quillpad neither.
+- **Prompt:** comma-separated list; the speech check picks it (round 3).
 
-**Validation**
-- Reject the whole file, or skip bad lines and warn?
-- What counts as invalid: binary/non-UTF-8, over budget, empty, too-long
-  lines, malformed replacement lines?
+## To measure
 
-**Editing**
-- "Share" (`ACTION_SEND`) usually hands over a *copy* — edits wouldn't reach
-  the file. `ACTION_EDIT` (or `ACTION_VIEW`) with the URI +
-  `FLAG_GRANT_WRITE_URI_PERMISSION` lets an editor write back, but needs a
-  write grant and editor support varies. Which editors on F-Droid handle it?
-- Or skip the button: user edits the file in their own file manager/editor.
-
-**Re-validation**
-- Read + validate on every clip (small file, simple) or cache by
-  `lastModified` / size? SAF has no reliable change notification.
-- Off the main thread; must not delay transcription start noticeably.
-
-**Fallback + warning**
-- Where does the warning show in the IME panel (status line, toast, banner)?
-- Once per faulty state or on every clip?
-- Separate cases: file gone / grant lost vs. file present but invalid.
-
-**Other**
-- On/off switch independent of the file (FUTO has one)?
-- Backup: the file lives outside the app, so it is backed up with the
-  user's files — a plus over in-app storage.
-- Spike done on the Mac (see Spike results). Settled: list format, speech
-  check picks the prompt. Still open: confirm on the phone, including the
-  check's time; optional reference run on a larger model.
+- Size limit: a simple character limit that stays below Whisper's ~223 prompt
+  tokens, measured with real words.
+- Which editors write back to the original file: Markor, Editor, one or two others.
+- "Zwei" on silent clips again with y20k's real list → does the Silero model stay?
+- On the phone: recognition with the list, the speech check's time.
