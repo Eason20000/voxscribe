@@ -4,13 +4,14 @@
 
 <!-- One short paragraph: active task, next iteration, anything blocked. Read this first when resuming. -->
 
-Task F: Speech gate, phase P1. P1.1 done (`e79a8d1`, 2026-12-19). Next: P1.2. Nothing blocked.
+Task F: Speech gate. Phase P1 done (`e79a8d1`, `26a046c`, 2026-12-19). Next: plan P2 via `JOB_PLAN_TASK.md`. Nothing blocked.
 
 ## Open issues
 
 <!-- Things noticed but out of scope, blockers, questions for future you. -->
 
-_None._
+- Speech check time on the phone not measured (~5 s and ~30 s clips) — moved from P1.2 to P2's phone test (y20k, 2026-12-19).
+- P2: whisper.cpp's VAD reports success even if its computation breaks off midway (`whisper_vad_detect_speech_no_reset`, error only in the log) — a 0 can then be wrong, and the gate would not fail open.
 
 ## Decisions
 
@@ -18,6 +19,7 @@ _None._
 - YYYY-MM-DD — <decision>. Why: <reason>. Alternatives considered: <if any>.
 -->
 
+- 2026-12-19 — Speech check: minimum speech length 100 ms instead of whisper's 250 ms (P1.2). Why: 250 ms missed "Ab" in both recordings; 150 ms only just catches it, speechless clips stay at 0 segments even at 50 ms. Alternatives considered: 150 ms, 200 ms.
 - 2026-10-29 — `?: return` null guards count as early returns (P4, P5). Why: house rule and survey S3 include guard clauses. Alternatives considered: keep them as idiomatic Kotlin with an exception note.
 - 2026-10-29 — Loop `break`s are not early returns (P5: `ModelHelper.readModelState`). Why: they end a loop, not the function. Alternatives considered: rewrite the header read loop with a condition.
 
@@ -32,6 +34,19 @@ Newest first.
     - `path/to/file`
 - Notes: decisions made, issues encountered, things to watch next time.
 -->
+
+### 2026-12-19 — Phase P1 complete
+- Outcome: done
+- Summary: the bundled Silero model loads and is released with the Whisper model; every clip gets a speech check that is logged, not acted on.
+- Open issues carried forward: phone timing and the undetected VAD failure (Open issues) → P2.
+
+### 2026-12-19 — P1.2 — Every clip gets a speech check, logged but not yet acted on
+- Outcome: done (`26a046c`); phone timing moved to P2
+- Files changed:
+    - `app/src/main/cpp/whisper_jni.cpp`
+    - `app/src/main/java/org/y20k/voxscribe/WhisperBridge.kt`
+- Notes: `nativeCountSpeechSegments` returns the segment count, -1 on failure; `logSpeechCheck` runs before Whisper and is skipped without a VAD context. Emulator, silent mic, 2 s hold: 0 segments, ~30–50 ms, Whisper runs as before. Recorded clips through a throwaway build whose `RecorderHelper.stop()` returned a PCM file (P1.2 files identical): digital zeros, room silence, fabric noise, two breath or handling sounds → 0; 1.5 s clip 1, English sentence 2, German sample (28 s) 9 segments, at most 141 ms; 20 single words from y20k's Pixel (Ja, Nein, OK, Gut, Yes, No, Ab, Acht, Stopp, Sechs, twice each) → all ≥ 1 with the 100 ms minimum. A 0.14 s piece cut from a sentence → 0. Crash buffer empty. Failed check (-1): not driven. The emulator's gRPC `injectAudio` delivers only silence to the app. whisper's own "vad time" log line adds up over all clips since the load. Restored: Gboard default, debug IME disabled, prefs identical.
+- Brief: speech check in `WhisperBridge` before each transcription (logged only until P2).
 
 ### 2026-12-19 — P1.1 — The bundled Silero model loads with the Whisper model and is released with it
 - Outcome: done (`e79a8d1`)

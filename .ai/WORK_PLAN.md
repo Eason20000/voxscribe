@@ -48,7 +48,7 @@ results. No settings switch; VAD failure fails open — Whisper runs as today
         - Emulator: releasing the Whisper model (service ends) or picking another model releases the VAD context too (logged).
         - A failed VAD load is logged and Whisper transcription still runs.
 
-- [ ] **P1.2 — Every clip gets a speech check, logged but not yet acted on**
+- [x] **P1.2 — Every clip gets a speech check, logged but not yet acted on**
     - Allowed files:
         - `app/src/main/cpp/whisper_jni.cpp`
         - `app/src/main/java/org/y20k/voxscribe/WhisperBridge.kt`
