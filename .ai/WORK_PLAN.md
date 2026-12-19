@@ -89,7 +89,8 @@ that it spells them correctly. Design and evidence:
 - Size limit: provisional in P1, replaced in P2 by one measured in tokens.
 - Which editors write back to the file only shows in P3; if hardly any do, drop the row.
 - `F: Speech check` P3 (licence, F-Droid recipe) comes after P4 and only if Silero stays; otherwise the model comes out before the release.
-- P2 and P4 need 10 to 20 real words from y20k, ideally with a recording.
+- P2 tests with `dictionary-ct3003.txt` (9 entries, in the speech test files outside the repo) on the German sample, in two parts because of the 30 s cap, and on the English clip. Control words that must stay correct: Home Assistant, Ryzen 9, Apple Silicon, USB-C.
+- P4 needs 5 to 10 words y20k really dictates, ideally with a recording.
 
 ### Iterations
 
