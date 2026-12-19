@@ -230,6 +230,37 @@ Java_org_y20k_voxscribe_WhisperBridge_nativeTranscribe(JNIEnv * env, jobject thi
 }
 
 
+/* Runs the VAD over the samples and returns the number of speech segments — 0 means no speech, -1 that the check failed */
+extern "C" JNIEXPORT jint JNICALL
+Java_org_y20k_voxscribe_WhisperBridge_nativeCountSpeechSegments(JNIEnv * env, jobject thiz, jlong vad_context_ptr, jfloatArray samples) {
+    (void) thiz;
+    struct whisper_vad_context * vad_context = (struct whisper_vad_context *) vad_context_ptr;
+    jfloat * samples_arr = env->GetFloatArrayElements(samples, nullptr);
+    const jsize samples_length = env->GetArrayLength(samples);
+
+    // whisper's default minimum of 250 ms drops very short words ("Ab")
+    struct whisper_vad_params params = whisper_vad_default_params();
+    params.min_speech_duration_ms = 100;
+
+    // same exception guard as in nativeTranscribe
+    int segment_count = -1;
+    try {
+        struct whisper_vad_segments * segments = whisper_vad_segments_from_samples(vad_context, params, samples_arr, samples_length);
+        if (segments != nullptr) {
+            segment_count = whisper_vad_segments_n_segments(segments);
+            whisper_vad_free_segments(segments);
+        }
+    } catch (const std::exception & exception) {
+        __android_log_print(ANDROID_LOG_ERROR, TAG, "whisper_vad_segments_from_samples threw: %s", exception.what());
+    } catch (...) {
+        __android_log_print(ANDROID_LOG_ERROR, TAG, "whisper_vad_segments_from_samples threw an unknown exception.");
+    }
+
+    env->ReleaseFloatArrayElements(samples, samples_arr, JNI_ABORT);
+    return segment_count;
+}
+
+
 /* Frees the whisper context — safe to call with 0 (whisper_free is NULL-guarded) */
 extern "C" JNIEXPORT void JNICALL
 Java_org_y20k_voxscribe_WhisperBridge_nativeRelease(JNIEnv * env, jobject thiz, jlong context_ptr) {

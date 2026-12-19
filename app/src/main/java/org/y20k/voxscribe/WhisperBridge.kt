@@ -111,6 +111,7 @@ object WhisperBridge {
             Log.e(TAG, "Unable to transcribe: no model loaded.")
             null
         } else {
+            logSpeechCheck(samples)
             val startTime: Long = SystemClock.elapsedRealtime()
             val transcriptBytes: ByteArray? = nativeTranscribe(contextPtr, samples, if (language == "auto") null else language)
             if (transcriptBytes == null) {
@@ -162,6 +163,20 @@ object WhisperBridge {
     }
 
 
+    /* Counts the speech segments in the given samples and logs the result — only call while on whisperDispatcher */
+    private fun logSpeechCheck(samples: FloatArray) {
+        if (vadContextPtr != 0L) {
+            val startTime: Long = SystemClock.elapsedRealtime()
+            val segmentCount: Int = nativeCountSpeechSegments(vadContextPtr, samples)
+            if (segmentCount >= 0) {
+                Log.i(TAG, "Speech check: $segmentCount segments in ${SystemClock.elapsedRealtime() - startTime} ms.")
+            } else {
+                Log.e(TAG, "Speech check failed.")
+            }
+        }
+    }
+
+
     /* Frees the native contexts and forgets the loaded model — only call while on whisperDispatcher */
     private fun releaseContext() {
         if (contextPtr != 0L) {
@@ -182,6 +197,7 @@ object WhisperBridge {
     private external fun nativeTranscribe(contextPtr: Long, samples: FloatArray, language: String?): ByteArray?
     private external fun nativeRelease(contextPtr: Long)
     private external fun nativeInitVad(model: ByteArray): Long
+    private external fun nativeCountSpeechSegments(vadContextPtr: Long, samples: FloatArray): Int
     private external fun nativeReleaseVad(vadContextPtr: Long)
 
 }
