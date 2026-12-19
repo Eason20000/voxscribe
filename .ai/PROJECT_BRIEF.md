@@ -34,6 +34,9 @@ committed to the focused text field. The only regular UI is a settings screen
   (`Dispatchers.IO.limitedParallelism(1)`); whisper/ggml logs routed to logcat
   via `JNI_OnLoad`; transcript crosses JNI as UTF-8 bytes (`NewStringUTF`
   aborts on 4-byte UTF-8).
+- **Speech check:** bundled Silero VAD, loaded and released with the Whisper
+  model; counts speech segments before each transcription. Logged only so far; a
+  failure never blocks transcription.
 - **Packages:**
   - root (`org.y20k.voxscribe`) — `Voxscribe` (Application), `VoiceInputService`,
     `MainActivity`, `SettingsFragment`, `PermissionActivity` (transparent
@@ -113,6 +116,7 @@ committed to the focused text field. The only regular UI is a settings screen
 | Library | Purpose |
 |---------|---------|
 | whisper.cpp (vendored submodule, pinned tag, MIT) | On-device Whisper inference — update via submodule pin (see Build) |
+| Silero VAD (bundled ggml file, MIT) | Speech check — update by hand (see Build) |
 | `kotlinx-coroutines-android` | Async (recording, inference off main thread) |
 | `androidx.preference` | Settings screen |
 | `androidx.appcompat` / `material` / `constraintlayout` / `core-ktx` / `activity-ktx` | XML UI stack (template) |
@@ -163,6 +167,8 @@ No other third-party libraries. No Play Services, no analytics, no cloud.
   model-format change, e.g. GGUF, breaks it); whisper calls the model-loader
   `close` callback on success *and* failure (fd ownership in
   `whisper_jni.cpp`); `whisper_full_default_params` picks `n_threads`.
+- **Updating the Silero VAD model:** newest file at `huggingface.co/ggml-org/whisper-vad`;
+  replace the asset and `VAD_MODEL_ASSET`, re-test loading. May need a newer whisper.cpp.
 - **Release shrinking:** R8 on — `optimization { enable = true }` in the release
   build type. Under AGP 9.3+ that one line covers code shrinking, obfuscation and
   optimized resource shrinking *and* pulls in the default Android keep rules, so
