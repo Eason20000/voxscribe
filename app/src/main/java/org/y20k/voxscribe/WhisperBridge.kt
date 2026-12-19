@@ -120,11 +120,13 @@ object WhisperBridge {
             } else {
                 Log.i(TAG, "Transcribed ${samples.size} samples in ${SystemClock.elapsedRealtime() - startTime} ms.")
                 // whisper prefixes segments with a space (tokenizer artifact); it also wraps non-speech (silence,
-                // music, applause, …) in square brackets — "[BLANK_AUDIO]", "[Musik]", "[Applaus]" — in whatever
-                // language it detected. Strip every "[...]" annotation, collapse the whitespace it leaves behind
-                // (runs left mid-sentence and segment newlines) to single spaces, then trim; a pure-annotation clip becomes ""
+                // music, applause, …) in square brackets — "[BLANK_AUDIO]", "[Musik]", "[Applaus]" — or asterisks —
+                // "* Musik *" — in whatever language it detected. Strip every annotation, collapse the whitespace it
+                // leaves behind (runs left mid-sentence and segment newlines) to single spaces, then trim; a
+                // pure-annotation clip becomes "". Asterisks inside a word ("f***") or around digits ("2 * 3 * 4") stay
                 String(transcriptBytes, Charsets.UTF_8)
                     .replace(Regex("\\[[^\\]]*\\]"), "")
+                    .replace(Regex("(?<![\\w*])\\*[^*\\d]+\\*(?![\\w*])"), "")
                     .replace(Regex("\\s+"), " ")
                     .trim()
             }
