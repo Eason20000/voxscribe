@@ -59,7 +59,7 @@ is only logged. No settings switch (y20k, 2026-12-17).
 
 P2.1 (a clip without speech never reaches Whisper) was dropped, see the work log.
 
-- [ ] **P2.2 — Asterisk annotations never reach the text field**
+- [x] **P2.2 — Asterisk annotations never reach the text field**
     - Allowed files:
         - `app/src/main/java/org/y20k/voxscribe/WhisperBridge.kt`
     - Acceptance criteria:

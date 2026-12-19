@@ -4,7 +4,7 @@
 
 <!-- One short paragraph: active task, next iteration, anything blocked. Read this first when resuming. -->
 
-Task F: Speech check (formerly Speech gate), re-planned 2026-12-19. Phase P1 done (`e79a8d1`, `26a046c`). Next: P2.2. P3 must be done before the next release — P1 is on `main`.
+Task F: Speech check (formerly Speech gate), re-planned 2026-12-19. Phases P1 (`e79a8d1`, `26a046c`) and P2 (`20b9e0f`) done. Next: plan P3 via `JOB_PLAN_TASK.md`; it must be done before the next release, which brings the user dictionary (own task, still to be planned).
 
 ## Open issues
 
@@ -18,6 +18,7 @@ Task F: Speech check (formerly Speech gate), re-planned 2026-12-19. Phase P1 don
 - YYYY-MM-DD — <decision>. Why: <reason>. Alternatives considered: <if any>.
 -->
 
+- 2026-12-19 — The next release ships with the user dictionary (y20k). Why: the bundled VAD model is only of use with it. Alternatives considered: release earlier and take the model out first.
 - 2026-12-19 — The speech check does not decide whether Whisper runs, only whether it gets the dictionary prompt (P2.1 dropped). Why: at threshold 0.5 the check rejects whispered speech (peak 0.21) that Whisper still transcribes; a missed clip then costs the prompt, not the text. Alternatives considered: gate with threshold 0.15 (fabric noise peaks at 0.096, the weakest whispered piece at 0.14 — one noise recording only); no check at all (a word list turns some silent clips into "Zwei").
 - 2026-12-19 — Speech check: minimum speech length 100 ms instead of whisper's 250 ms (P1.2). Why: 250 ms missed "Ab" in both recordings; 150 ms only just catches it, speechless clips stay at 0 segments even at 50 ms. Alternatives considered: 150 ms, 200 ms.
 - 2026-10-29 — `?: return` null guards count as early returns (P4, P5). Why: house rule and survey S3 include guard clauses. Alternatives considered: keep them as idiomatic Kotlin with an exception note.
@@ -34,6 +35,17 @@ Newest first.
     - `path/to/file`
 - Notes: decisions made, issues encountered, things to watch next time.
 -->
+
+### 2026-12-19 — Phase P2 complete
+- Outcome: done
+- Summary: asterisk annotations are stripped like bracketed ones; Whisper runs on every clip.
+- Open issues carried forward: none.
+
+### 2026-12-19 — P2.2 — Asterisk annotations never reach the text field
+- Outcome: done (`20b9e0f`)
+- Files changed:
+    - `app/src/main/java/org/y20k/voxscribe/WhisperBridge.kt`
+- Notes: One more `replace` after the bracket filter; asterisks inside words ("f***") and around digits ("2 * 3 * 4") stay. Emulator, `ggml-base-q5_1.bin`, German, 28 recorded clips through a throwaway build with and without the filter: fabric noise `* Stöhnen *`, room silence and digital zeros `* Musik *` → empty, "Nothing recognized" on the panel; the other 25 transcripts identical, all 20 single words among them. A full stop after an annotation would remain (not seen). Crash buffer empty. Restored: Gboard default, debug IME disabled, prefs identical.
 
 ### 2026-12-19 — Revision — P2.1 dropped, task F re-planned as "Speech check"
 - Outcome: P2.1 implemented and tested, then discarded uncommitted; replaced by P2.2, the dictionary part moves to its own task
