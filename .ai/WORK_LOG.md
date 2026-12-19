@@ -4,7 +4,7 @@
 
 <!-- One short paragraph: active task, next iteration, anything blocked. Read this first when resuming. -->
 
-_None._ Swallowed mic press fixed as a quick fix (`69b9cde`, 2026-10-29).
+Task F: Speech gate, phase P1. P1.1 done (`e79a8d1`, 2026-12-19). Next: P1.2. Nothing blocked.
 
 ## Open issues
 
@@ -32,6 +32,15 @@ Newest first.
     - `path/to/file`
 - Notes: decisions made, issues encountered, things to watch next time.
 -->
+
+### 2026-12-19 — P1.1 — The bundled Silero model loads with the Whisper model and is released with it
+- Outcome: done (`e79a8d1`)
+- Files changed:
+    - `app/src/main/assets/ggml-silero-v6.2.0.bin`
+    - `app/src/main/cpp/whisper_jni.cpp`
+    - `app/src/main/java/org/y20k/voxscribe/WhisperBridge.kt`
+- Notes: Asset from `huggingface.co/ggml-org/whisper-vad`, SHA-256 `2aa269b785eeb53a82983a20501ddf7c1d9c48e33ab63a41391ac6c9f7fb6987` = published hash = file in both debug APKs; adds ~821 KB per APK. Kotlin reads the asset into a byte array, `nativeInitVad` loads it through buffer loader callbacks beside the fd ones and catches C++ exceptions. The VAD loads only after a fresh Whisper load; a failed load is retried at the next fresh load, not per dictation. Emulator (Contacts new-contact field): first dictation "VAD model loaded in 7 ms.", second "Reusing the loaded model." without a VAD load; switch to Gboard → both released; other model picked → VAD released, loaded again. Failed load via re-signed APK copies (asset truncated, random bytes, missing): logged, two dictations each still transcribed, crash buffer empty. Phone, release build, a throwing VAD loader: not tested. Restored: Gboard default, debug IME disabled, prefs identical.
+- Brief: bundled VAD model as asset, loaded and released by `WhisperBridge`; "Updating the Silero VAD model" beside "Updating whisper.cpp".
 
 ### 2026-10-29 — Task "R: Survey 1 cleanup" closed
 - Outcome: done

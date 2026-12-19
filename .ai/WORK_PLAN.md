@@ -37,7 +37,7 @@ results. No settings switch; VAD failure fails open — Whisper runs as today
 
 #### Phase P1 — Native VAD check
 
-- [ ] **P1.1 — The bundled Silero model loads with the Whisper model and is released with it**
+- [x] **P1.1 — The bundled Silero model loads with the Whisper model and is released with it**
     - Allowed files:
         - `app/src/main/assets/ggml-silero-v6.2.0.bin`
         - `app/src/main/cpp/whisper_jni.cpp`
