@@ -4,7 +4,7 @@
 
 <!-- One short paragraph: active task, next iteration, anything blocked. Read this first when resuming. -->
 
-Task F: Speech check (formerly Speech gate), re-planned 2026-12-19. Phases P1 (`e79a8d1`, `26a046c`) and P2 (`20b9e0f`) done. Its P3 waits for task F: User dictionary (P4 decides whether Silero stays). Active: F: User dictionary, phase P1 done (`3dc7261`, `439ec03`, `9d16175`). P2.1 done (`8e0f1bf`). Next: its P2.2.
+Task F: Speech check (formerly Speech gate), re-planned 2026-12-19. Phases P1 (`e79a8d1`, `26a046c`) and P2 (`20b9e0f`) done. Its P3 waits for task F: User dictionary (P4 decides whether Silero stays). Active: F: User dictionary, phase P1 done (`3dc7261`, `439ec03`, `9d16175`). P2.1 (`8e0f1bf`) and P2.2 (`4286faf`) done. Next: its P2.3.
 
 ## Open issues
 
@@ -39,6 +39,15 @@ Newest first.
     - `path/to/file`
 - Notes: decisions made, issues encountered, things to watch next time.
 -->
+
+### 2026-12-20 — P2.2 (User dictionary) — Dictation uses the word list
+- Outcome: done (`4286faf`)
+- Files changed:
+    - `app/src/main/cpp/whisper_jni.cpp`
+    - `app/src/main/java/org/y20k/voxscribe/WhisperBridge.kt`
+    - `app/src/main/java/org/y20k/voxscribe/VoiceInputService.kt`
+- Notes: `VoiceInputService.transcribe` reads the list for every dictation on the IO dispatcher and hands the entries to `WhisperBridge.transcribe`, which joins them; the JNI takes the prompt as UTF-8 bytes and sets `initial_prompt` (an empty one has no effect). No log filter needed: whisper.cpp's prompt output is compiled out without `WHISPER_DEBUG`; the app's own `Transcript:` line still logs what was dictated. Emulator, `ggml-base-q5_1.bin`, recorded clips through a throwaway build of the old and the new state: no list → 8 transcripts identical to the old state; `dictionary-ct3003.txt` → Zigbee, Zigbee2MQTT, Claude, MacBook right in German and English, control words right, also with auto-detection; list edited between two dictations → counts from the next one; 51-character entry and deleted file → as without a list; 500 bytes (48 entries, test words at the top) → target words right; umlauts, Cyrillic, emoji → no crash; no list word in the log outside the transcript line. The list can spoil words: "MCP-Protokoll" → "MCP-Protokol" with the full list, "Claude" → "Claud" in the English clip with only "Claude" or "Claude", "MacBook" in it (a closing full stop changes nothing, three entries are fine) → P4. Digital zeros with a list → an invented German sentence → P2.3. Real build: dictation with the silent mic, crash buffer empty. Restored: Gboard default, debug IME disabled, prefs identical. Not tested: phone, release build, a list on cloud storage (a slow provider delays the dictation).
+- Brief: the word list goes to Whisper as `initial_prompt`, read fresh for every dictation.
 
 ### 2026-12-20 — P2.1 (User dictionary) — The limit in settings matches what Whisper can take
 - Outcome: done (`8e0f1bf`)

@@ -85,7 +85,7 @@ that it spells them correctly. Design and evidence:
 
 ### Notes and risks
 
-- The prompt is a nudge, not a guarantee: 4 of 5 target words right in the spike.
+- The prompt is a nudge, not a guarantee: 4 of 5 target words right in the spike. It can also spoil a word that was right without it (P2.2) — watch in P4.
 - The settings call it "Custom words" / "Word list file" since P1.2; code and plan keep "dictionary".
 - Size limit (measured 2026-12-20, idea file): the finished prompt, separators included, takes at most 500 bytes UTF-8. The 600 characters from P1 overflow Whisper's 223 tokens with every list tried, and whisper.cpp then drops the first entries.
 - P2 runs recorded clips through a throwaway build on the emulator (see the Speech check notes), with `ggml-base-q5_1.bin`.
@@ -148,7 +148,7 @@ limits: 50 characters per line, 600 overall.
         - Emulator: a list of exactly 500 bytes is used completely; one byte more → "Too long. Only the first … entries fit."
         - Umlauts count as two bytes; `dictionary-ct3003.txt` fits completely.
 
-- [ ] **P2.2 — Dictation uses the word list**
+- [x] **P2.2 — Dictation uses the word list**
     - Allowed files:
         - `app/src/main/cpp/whisper_jni.cpp`
         - `app/src/main/java/org/y20k/voxscribe/WhisperBridge.kt`
@@ -157,7 +157,7 @@ limits: 50 characters per line, 600 overall.
         - Emulator, recorded clips, `dictionary-ct3003.txt`: Zigbee, Zigbee2MQTT, Claude and MacBook come out right, the control words stay right ("c't 3003" not expected, failed in the spike).
         - No list or a faulty one → transcripts as before.
         - A file edited between two dictations counts from the next one.
-        - The words don't appear in the log (whisper.cpp prints every prompt token at debug level, our log bridge passes it on).
+        - The words don't appear in the log (whisper.cpp's prompt output is compiled out unless `WHISPER_DEBUG` is defined).
 
 - [ ] **P2.3 — Clips without speech are transcribed without the list**
     - Allowed files:
