@@ -4,7 +4,7 @@
 
 <!-- One short paragraph: active task, next iteration, anything blocked. Read this first when resuming. -->
 
-Task F: Speech check (formerly Speech gate), re-planned 2026-12-19. Phases P1 (`e79a8d1`, `26a046c`) and P2 (`20b9e0f`) done. Its P3 waits for task F: User dictionary (P4 decides whether Silero stays). Active: F: User dictionary, phase P1 done (`3dc7261`, `439ec03`, `9d16175`). P2 planned. Next: its P2.1.
+Task F: Speech check (formerly Speech gate), re-planned 2026-12-19. Phases P1 (`e79a8d1`, `26a046c`) and P2 (`20b9e0f`) done. Its P3 waits for task F: User dictionary (P4 decides whether Silero stays). Active: F: User dictionary, phase P1 done (`3dc7261`, `439ec03`, `9d16175`). P2.1 done (`8e0f1bf`). Next: its P2.2.
 
 ## Open issues
 
@@ -39,6 +39,14 @@ Newest first.
     - `path/to/file`
 - Notes: decisions made, issues encountered, things to watch next time.
 -->
+
+### 2026-12-20 — P2.1 (User dictionary) — The limit in settings matches what Whisper can take
+- Outcome: done (`8e0f1bf`)
+- Files changed:
+    - `app/src/main/java/org/y20k/voxscribe/helpers/DictionaryHelper.kt`
+    - `app/src/main/java/org/y20k/voxscribe/Keys.kt`
+- Notes: `checkEntries` counts UTF-8 bytes plus a separator before every entry but the first. The separator is a constant (`DICTIONARY_ENTRY_SEPARATOR`); P2.2 joins the prompt with it, so that the size counted is the size sent. The 50 characters per entry stay. Emulator: 500 bytes → all 12 entries, 501 → first 11 of 12 (479 without separators); 500 characters with one umlaut = 501 bytes → 11, 498 characters = 500 bytes → all 12; `dictionary-ct3003.txt` (111 bytes) → all 9; 51-character entry still rejected with its line; a list too long picked directly, then removed. Crash buffer empty, prefs identical. Not tested: phone, release build.
+- Brief: none.
 
 ### 2026-12-20 — Phase P1 (User dictionary) complete
 - Outcome: done

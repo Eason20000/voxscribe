@@ -139,7 +139,7 @@ limits: 50 characters per line, 600 overall.
 
 #### Phase P2 — Words reach Whisper
 
-- [ ] **P2.1 — The limit in settings matches what Whisper can take**
+- [x] **P2.1 — The limit in settings matches what Whisper can take**
     - Allowed files:
         - `app/src/main/java/org/y20k/voxscribe/helpers/DictionaryHelper.kt`
         - `app/src/main/java/org/y20k/voxscribe/Keys.kt`
