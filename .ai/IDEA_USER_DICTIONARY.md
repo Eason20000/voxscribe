@@ -191,13 +191,48 @@ silence, fabric noise, breath, pauses; partly cut from the same recordings):
   spokenly.app/docs/whisper-prompting
 - VoiceInk ("Vocabulary"): all words in the prompt, plus phonetic correction of
   the transcript — github.com/Beingpax/VoiceInk
-- Handy ("Custom Words"): fuzzy correction of the transcript, A–Z and digits only
-  — github.com/cjpais/Handy
+- Handy ("Custom Words"): in the prompt; fuzzy correction (A–Z and digits only)
+  just for models without one — github.com/cjpais/Handy
 - Wispr Flow ("Dictionary"): bulk import of up to 1,000 entries, mechanism not
   documented — docs.wisprflow.ai/articles/8955301725
 - Whisper reads only the last 224 prompt tokens —
   developers.openai.com/cookbook/examples/whisper_prompting_guide
 - → Large lists would need correction after transcription; not planned.
+
+### Token limit (2026-12-20)
+
+whisper.cpp takes 223 prompt tokens and keeps the **end** of a longer prompt, so
+the first entries are lost without notice. Counted with Whisper's vocabulary
+(the same for all multilingual models), entries joined with ", ":
+
+| List (repeated until full) | characters per token | entries that fit | at 600 characters | at 500 bytes |
+|---|---|---|---|---|
+| ct3003 test list | 2.5 | 43 | 56 | 39 |
+| jargon DE/EN | 2.8 | 54 | 61 | 43 |
+| names, international | 2.2 | 32 | 45 | 30 |
+| Russian | 2.1 | 39 | 60 | 23 |
+| codes ("XR-7731-B") | 1.7 | 40 | 84 | 54 (too many) |
+
+How others handle it (source code read 2026-12-20):
+
+- FUTO Keyboard: the whole personal dictionary as `(Glossary: …)`, no limit, no
+  notice — github.com/futo-org/android-keyboard, `MultiModelRunner.kt`
+- VoiceInk: no limit, relies on whisper.cpp — `LibWhisper.swift`
+- Handy: its engine counts tokens and drops words from the end of the list, "Whisper
+  natively keeps the LAST tokens, which would drop the highest-priority terms";
+  only a log line — github.com/handy-computer/transcribe.cpp,
+  `src/arch/whisper/model.cpp`
+- OpenWhispr: warns in the UI from 550 characters, measured 2.3–2.9 characters per
+  token, doesn't trim the user's own words — github.com/OpenWhispr/openwhispr,
+  `src/utils/dictionaryPromptCap.js`
+- faster-whisper: `hotwords` keeps the start, `initial_prompt` the end —
+  github.com/SYSTRAN/faster-whisper, `transcribe.py`
+- → 500 bytes in settings (close to OpenWhispr's value, a bit more cautious since
+  we state how many fit), exact count at dictation as in Handy.
+
+Whispering (github.com/EpicenterHQ/epicenter, `dictionary.rs`) uses the same file
+format, one word per line, plus `heard -> written` for replacements — a candidate
+syntax if replacements come.
 
 ## Decisions (y20k, 2026-12-19)
 
@@ -226,8 +261,6 @@ silence, fabric noise, breath, pauses; partly cut from the same recordings):
 
 ## To measure
 
-- Size limit: a simple character limit that stays below Whisper's ~223 prompt
-  tokens, measured with real words.
 - Which editors write back to the original file: Markor, Editor, one or two others.
 - "Zwei" on silent clips again with y20k's real list → does the Silero model stay?
 - On the phone: recognition with the list, the speech check's time.

@@ -87,7 +87,8 @@ that it spells them correctly. Design and evidence:
 
 - The prompt is a nudge, not a guarantee: 4 of 5 target words right in the spike.
 - The settings call it "Custom words" / "Word list file" since P1.2; code and plan keep "dictionary".
-- Size limit: provisional in P1, replaced in P2 by one measured in tokens.
+- Size limit (measured 2026-12-20, idea file): the finished prompt, separators included, takes at most 500 bytes UTF-8. The 600 characters from P1 overflow Whisper's 223 tokens with every list tried, and whisper.cpp then drops the first entries.
+- P2 runs recorded clips through a throwaway build on the emulator (see the Speech check notes), with `ggml-base-q5_1.bin`.
 - Which editors write back to the file only shows in P3; if hardly any do, drop the row.
 - `F: Speech check` P3 (licence, F-Droid recipe) comes after P4 and only if Silero stays; otherwise the model comes out before the release.
 - P2 tests with `dictionary-ct3003.txt` (9 entries, in the speech test files outside the repo) on the German sample, in two parts because of the 30 s cap, and on the English clip. Control words that must stay correct: Home Assistant, Ryzen 9, Apple Silicon, USB-C.
@@ -135,6 +136,44 @@ limits: 50 characters per line, 600 overall.
     - Acceptance criteria:
         - With a file selected, the row opens a dialog with "Choose another file" and "Remove"; without one it opens the picker.
         - "Remove" → "No word list selected", file access released, the file itself untouched; the model still works.
+
+#### Phase P2 — Words reach Whisper
+
+- [ ] **P2.1 — The limit in settings matches what Whisper can take**
+    - Allowed files:
+        - `app/src/main/java/org/y20k/voxscribe/helpers/DictionaryHelper.kt`
+        - `app/src/main/java/org/y20k/voxscribe/Keys.kt`
+    - Acceptance criteria:
+        - The limit counts the finished prompt, separators included: 500 bytes UTF-8 instead of 600 characters.
+        - Emulator: a list of exactly 500 bytes is used completely; one byte more → "Too long. Only the first … entries fit."
+        - Umlauts count as two bytes; `dictionary-ct3003.txt` fits completely.
+
+- [ ] **P2.2 — Dictation uses the word list**
+    - Allowed files:
+        - `app/src/main/cpp/whisper_jni.cpp`
+        - `app/src/main/java/org/y20k/voxscribe/WhisperBridge.kt`
+        - `app/src/main/java/org/y20k/voxscribe/VoiceInputService.kt`
+    - Acceptance criteria:
+        - Emulator, recorded clips, `dictionary-ct3003.txt`: Zigbee, Zigbee2MQTT, Claude and MacBook come out right, the control words stay right ("c't 3003" not expected, failed in the spike).
+        - No list or a faulty one → transcripts as before.
+        - A file edited between two dictations counts from the next one.
+        - The words don't appear in the log (whisper.cpp prints every prompt token at debug level, our log bridge passes it on).
+
+- [ ] **P2.3 — Clips without speech are transcribed without the list**
+    - Allowed files:
+        - `app/src/main/java/org/y20k/voxscribe/WhisperBridge.kt`
+    - Acceptance criteria:
+        - Emulator, recorded clips, list selected: digital zeros, room silence and fabric noise → "Nothing recognized", no invented "Zwei".
+        - The sentences and all 20 single words still get the list (logged).
+        - Speech check failed or not available → transcription runs without the list.
+
+- [ ] **P2.4 — A list that still overflows loses entries from the bottom, never the top**
+    - Allowed files:
+        - `app/src/main/cpp/whisper_jni.cpp`
+        - `app/src/main/java/org/y20k/voxscribe/WhisperBridge.kt`
+    - Acceptance criteria:
+        - Emulator: a list of codes within 500 bytes but above 223 tokens stays within 223 tokens; the log shows how many entries were used.
+        - Full list with the test words at the top → the P2.2 words still come out right. If not: stop and report, order or limit needs a decision.
 
 ---
 

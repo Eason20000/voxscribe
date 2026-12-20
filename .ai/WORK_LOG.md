@@ -4,7 +4,7 @@
 
 <!-- One short paragraph: active task, next iteration, anything blocked. Read this first when resuming. -->
 
-Task F: Speech check (formerly Speech gate), re-planned 2026-12-19. Phases P1 (`e79a8d1`, `26a046c`) and P2 (`20b9e0f`) done. Its P3 waits for task F: User dictionary (P4 decides whether Silero stays). Active: F: User dictionary, phase P1 done (`3dc7261`, `439ec03`, `9d16175`). Next: plan the iterations of its P2.
+Task F: Speech check (formerly Speech gate), re-planned 2026-12-19. Phases P1 (`e79a8d1`, `26a046c`) and P2 (`20b9e0f`) done. Its P3 waits for task F: User dictionary (P4 decides whether Silero stays). Active: F: User dictionary, phase P1 done (`3dc7261`, `439ec03`, `9d16175`). P2 planned. Next: its P2.1.
 
 ## Open issues
 
@@ -18,6 +18,8 @@ Task F: Speech check (formerly Speech gate), re-planned 2026-12-19. Phases P1 (`
 - YYYY-MM-DD — <decision>. Why: <reason>. Alternatives considered: <if any>.
 -->
 
+- 2026-12-20 — Word list limit: the finished prompt takes at most 500 bytes UTF-8, checked in settings; dictation counts tokens and drops entries from the bottom (P2, y20k). Why: 600 characters overflow Whisper's 223 tokens with every list measured, and whisper.cpp then drops the first entries, the opposite of what settings says. Alternatives considered: exact count in settings (needs the loaded model or a copy of Whisper's tokenizer); no limit, as FUTO and VoiceInk do.
+- 2026-12-20 — If the speech check fails, dictation runs without the word list (P2.3, y20k). Why: the worst case is a misspelled name, not an invented word. Alternatives considered: use the list anyway.
 - 2026-12-20 — A word list that is too long overall is used up to the limit, not rejected (y20k). Why: one character too many would switch off the whole list. Alternatives considered: reject it, as decided on 2026-12-19; correct the transcript afterwards, which allows large lists but can change correct words.
 - 2026-12-20 — The app says "Custom words" / "Word list file", not "dictionary" (y20k). Why: "dictionary" suggests a huge file, Whisper's prompt holds 224 tokens. Code names stay `Dictionary…`. Alternatives considered: rename the code too.
 - 2026-12-19 — The next release ships with the user dictionary (y20k). Why: the bundled VAD model is only of use with it. Alternatives considered: release earlier and take the model out first.
