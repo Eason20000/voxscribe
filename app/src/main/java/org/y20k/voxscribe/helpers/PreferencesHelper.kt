@@ -112,4 +112,22 @@ object PreferencesHelper {
         return sharedPreferences.getString(Keys.PREF_MODEL_DISPLAY_NAME, "") ?: ""
     }
 
+    /* Saves the picked dictionary file's URI and display name */
+    fun saveDictionary(uri: String, displayName: String) {
+        sharedPreferences.edit()
+            .putString(Keys.PREF_DICTIONARY_URI, uri)
+            .putString(Keys.PREF_DICTIONARY_DISPLAY_NAME, displayName)
+            .apply()
+    }
+
+    /* Loads the picked dictionary file's URI (empty string if no dictionary is selected) */
+    fun loadDictionaryUri(): String {
+        return sharedPreferences.getString(Keys.PREF_DICTIONARY_URI, "") ?: ""
+    }
+
+    /* Loads the picked dictionary file's display name (empty string if no dictionary is selected) */
+    fun loadDictionaryDisplayName(): String {
+        return sharedPreferences.getString(Keys.PREF_DICTIONARY_DISPLAY_NAME, "") ?: ""
+    }
+
 }

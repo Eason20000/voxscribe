@@ -50,6 +50,11 @@
     <string name="model_info_open_button">Open Hugging Face</string>
     <string name="dialog_button_close">Close</string>
 
+    <!-- settings: dictionary -->
+    <string name="pref_dictionary_category_title">Dictionary</string>
+    <string name="pref_dictionary_file_title">Dictionary file</string>
+    <string name="pref_dictionary_file_summary_none">No dictionary selected</string>
+
     <!-- settings: setup (enable Voxscribe as a keyboard, switch to it, and grant microphone access) -->
     <string name="pref_setup_category_title">Setup</string>
     <string name="pref_enable_keyboard_title">Enable Voxscribe keyboard</string>

@@ -55,6 +55,9 @@ class SettingsFragment: PreferenceFragmentCompat () {
     /* The model file preference — its summary reflects the currently picked model */
     private lateinit var modelFilePreference: Preference
 
+    /* The dictionary file preference — its summary shows the currently picked dictionary */
+    private lateinit var dictionaryFilePreference: Preference
+
     /* The warning banner (hosted in the activity layout) shown when no usable model is selected */
     private var warningBanner: View? = null
     private var warningText: TextView? = null
@@ -63,6 +66,12 @@ class SettingsFragment: PreferenceFragmentCompat () {
     private val modelPickerLauncher: ActivityResultLauncher<Array<String>> =
         registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
             if (uri != null) onModelPicked(uri)
+        }
+
+    /* Launches the Storage Access Framework picker for the dictionary file */
+    private val dictionaryPickerLauncher: ActivityResultLauncher<Array<String>> =
+        registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+            if (uri != null) storeDictionary(uri)
         }
 
     /* Overrides onCreatePreferences from PreferenceFragmentCompat */
@@ -229,6 +238,25 @@ class SettingsFragment: PreferenceFragmentCompat () {
         }
         modelCategory.addPreference(modelInfo)
 
+        // category: dictionary
+        val dictionaryCategory = PreferenceCategory(context).apply {
+            title = getString(R.string.pref_dictionary_category_title)
+        }
+        screen.addPreference(dictionaryCategory)
+
+        // dictionary file picker: launches SAF, persists the access grant, stores URI + display name
+        dictionaryFilePreference = Preference(context).apply {
+            title = getString(R.string.pref_dictionary_file_title)
+            setIcon(R.drawable.ic_dictionary_24)
+            isPersistent = false
+            setOnPreferenceClickListener {
+                dictionaryPickerLauncher.launch(arrayOf("*/*"))
+                true
+            }
+        }
+        dictionaryCategory.addPreference(dictionaryFilePreference)
+        updateDictionarySummary()
+
         // A future "Post-processing" category (V2 seam) slots in here, below the
         // speech-recognition category — see PROJECT_BRIEF "Future work". Not built in V1.
 
@@ -393,21 +421,39 @@ class SettingsFragment: PreferenceFragmentCompat () {
 
     /* Persists read access to a validated model file and stores its URI + display name */
     private fun storeModel(uri: Uri) {
-        val resolver = requireContext().contentResolver
-        // release the previous model's persistable grant so it does not leak (SAF caps persisted grants)
-        val previousUri: String = PreferencesHelper.loadModelUri()
-        if (previousUri.isNotEmpty() && previousUri != uri.toString()) {
-            runCatching {
-                resolver.releasePersistableUriPermission(Uri.parse(previousUri), Intent.FLAG_GRANT_READ_URI_PERMISSION)
-            }
-        }
-        // keep read access to the new model across app restarts and reboots
-        runCatching {
-            resolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION)
-        }
+        replaceFileAccess(PreferencesHelper.loadModelUri(), uri)
         val displayName = queryDisplayName(uri) ?: uri.lastPathSegment.orEmpty()
         PreferencesHelper.saveModel(uri.toString(), displayName)
         updateModelSummary()
+    }
+
+    /* Persists access to a picked dictionary file and stores its URI + display name */
+    private fun storeDictionary(uri: Uri) {
+        replaceFileAccess(PreferencesHelper.loadDictionaryUri(), uri, withWriteAccess = true)
+        val displayName = queryDisplayName(uri) ?: uri.lastPathSegment.orEmpty()
+        PreferencesHelper.saveDictionary(uri.toString(), displayName)
+        updateDictionarySummary()
+    }
+
+    /* Keeps access to a newly picked file (write access only if asked for and granted) and releases the access to the one it replaces */
+    private fun replaceFileAccess(previousUri: String, uri: Uri, withWriteAccess: Boolean = false) {
+        val resolver = requireContext().contentResolver
+        val readWriteFlags = Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION
+        // release the previous file's persistable grant so it does not leak (SAF caps persisted grants)
+        if (previousUri.isNotEmpty() && previousUri != uri.toString()) {
+            runCatching {
+                resolver.releasePersistableUriPermission(Uri.parse(previousUri), readWriteFlags)
+            }
+        }
+        // keep access to the new file across app restarts and reboots
+        val writeAccessKept = withWriteAccess && runCatching {
+            resolver.takePersistableUriPermission(uri, readWriteFlags)
+        }.isSuccess
+        if (!writeAccessKept) {
+            runCatching {
+                resolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            }
+        }
     }
 
     /* Reflects the stored model display name in the model file preference summary */
@@ -415,6 +461,13 @@ class SettingsFragment: PreferenceFragmentCompat () {
         val displayName = PreferencesHelper.loadModelDisplayName()
         modelFilePreference.summary =
             displayName.ifEmpty { getString(R.string.pref_model_file_summary_none) }
+    }
+
+    /* Reflects the stored dictionary display name in the dictionary file preference summary */
+    private fun updateDictionarySummary() {
+        val displayName = PreferencesHelper.loadDictionaryDisplayName()
+        dictionaryFilePreference.summary =
+            displayName.ifEmpty { getString(R.string.pref_dictionary_file_summary_none) }
     }
 
     /* Resolves a content URI's display name via OpenableColumns */

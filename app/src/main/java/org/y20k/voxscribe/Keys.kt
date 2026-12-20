@@ -31,6 +31,8 @@ object Keys {
     const val PREF_LANGUAGE_TWO: String = "prefLanguageTwo"
     const val PREF_MODEL_URI: String = "prefModelUri"
     const val PREF_MODEL_DISPLAY_NAME: String = "prefModelDisplayName"
+    const val PREF_DICTIONARY_URI: String = "prefDictionaryUri"
+    const val PREF_DICTIONARY_DISPLAY_NAME: String = "prefDictionaryDisplayName"
     const val PREF_PANEL_GESTURES: String = "prefPanelGestures"
     const val PREF_DOUBLE_TAP_ENTER_KEY: String = "prefDoubleTapEnterKey"
 
