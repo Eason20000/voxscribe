@@ -32,11 +32,12 @@ committed to the focused text field. The only regular UI is a settings screen
   for `arm64-v8a` + `x86_64`; thin custom JNI bridge (`whisper_jni.cpp` ↔
   `WhisperBridge.kt`); native access serialized on a single-thread dispatcher
   (`Dispatchers.IO.limitedParallelism(1)`); whisper/ggml logs routed to logcat
-  via `JNI_OnLoad`; transcript crosses JNI as UTF-8 bytes (`NewStringUTF`
-  aborts on 4-byte UTF-8).
+  via `JNI_OnLoad`; transcript and prompt cross JNI as UTF-8 bytes
+  (`NewStringUTF` aborts on 4-byte UTF-8).
 - **Speech check:** bundled Silero VAD, loaded and released with the Whisper
-  model; counts speech segments before each transcription. Logged only so far; a
-  failure never blocks transcription.
+  model; without speech the word list stays out of the prompt. Whisper always runs.
+- **Word list:** read fresh for every dictation, passed as `initial_prompt`, cut
+  from the end to Whisper's token limit.
 - **Packages:**
   - root (`org.y20k.voxscribe`) — `Voxscribe` (Application), `VoiceInputService`,
     `MainActivity`, `SettingsFragment`, `PermissionActivity` (transparent
