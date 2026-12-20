@@ -55,9 +55,11 @@ object Keys {
     const val GGML_MODEL_MAGIC: Int = 0x67676d6c
 
     // dictionary file format
-    // provisional limits in characters — only entries count, those beyond the total length are not used
+    // length of one entry in characters
     const val MAX_DICTIONARY_ENTRY_LENGTH: Int = 50
-    const val MAX_DICTIONARY_TOTAL_LENGTH: Int = 600
+    // size of the finished prompt in UTF-8 bytes, separators included — Whisper takes 223 tokens at most, entries beyond the limit are not used
+    const val MAX_DICTIONARY_PROMPT_BYTES: Int = 500
+    const val DICTIONARY_ENTRY_SEPARATOR: String = ", "
     // comments included — a larger file is rejected without being read in full
     const val MAX_DICTIONARY_FILE_BYTES: Int = 65536
     const val DICTIONARY_COMMENT_PREFIX: String = "#"

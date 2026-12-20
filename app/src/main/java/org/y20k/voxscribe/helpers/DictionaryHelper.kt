@@ -44,7 +44,7 @@ object DictionaryHelper {
     }
 
 
-    /* Result of reading a dictionary file — entries are the ones within the total length, entryCount is all of them, lineNumber is set only for ENTRY_TOO_LONG */
+    /* Result of reading a dictionary file — entries are the ones that fit the prompt, entryCount is all of them, lineNumber is set only for ENTRY_TOO_LONG */
     data class Dictionary(
         val state: DictionaryState,
         val entries: List<String> = emptyList(),
@@ -117,7 +117,7 @@ object DictionaryHelper {
     }
 
 
-    /* Collects the entries, one per line, and keeps those from the top that fit the total length */
+    /* Collects the entries, one per line, and keeps those from the top that fit the prompt */
     private fun checkEntries(text: String): Dictionary {
         val lines: List<String> = text.lines().map { it.trim() }
         val entries: List<String> = lines.filter { isEntry(it) }
@@ -127,10 +127,12 @@ object DictionaryHelper {
         } else if (tooLongIndex >= 0) {
             Dictionary(DictionaryState.ENTRY_TOO_LONG, lineNumber = tooLongIndex + 1)
         } else {
-            var totalLength = 0
+            var promptBytes = 0
             val usedEntries: List<String> = entries.takeWhile { entry ->
-                totalLength += entry.length
-                totalLength <= Keys.MAX_DICTIONARY_TOTAL_LENGTH
+                // every entry but the first follows a separator
+                val separator: String = if (promptBytes == 0) "" else Keys.DICTIONARY_ENTRY_SEPARATOR
+                promptBytes += (separator + entry).toByteArray().size
+                promptBytes <= Keys.MAX_DICTIONARY_PROMPT_BYTES
             }
             Dictionary(DictionaryState.VALID, usedEntries, entries.size)
         }
