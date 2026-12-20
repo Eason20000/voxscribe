@@ -54,6 +54,14 @@ object Keys {
     // whisper.cpp GGML_FILE_MAGIC, stored little-endian on disk (first four bytes: 6c 6d 67 67)
     const val GGML_MODEL_MAGIC: Int = 0x67676d6c
 
+    // dictionary file format
+    // provisional limits in characters — only entries count, those beyond the total length are not used
+    const val MAX_DICTIONARY_ENTRY_LENGTH: Int = 50
+    const val MAX_DICTIONARY_TOTAL_LENGTH: Int = 600
+    // comments included — a larger file is rejected without being read in full
+    const val MAX_DICTIONARY_FILE_BYTES: Int = 65536
+    const val DICTIONARY_COMMENT_PREFIX: String = "#"
+
     // recording
     // hard cap on push-to-talk length — whisper natively processes 30-second windows; longer input would need chunking
     const val MAX_RECORDING_SECONDS: Int = 30

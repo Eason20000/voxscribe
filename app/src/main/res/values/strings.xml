@@ -50,10 +50,26 @@
     <string name="model_info_open_button">Open Hugging Face</string>
     <string name="dialog_button_close">Close</string>
 
-    <!-- settings: dictionary -->
-    <string name="pref_dictionary_category_title">Dictionary</string>
-    <string name="pref_dictionary_file_title">Dictionary file</string>
-    <string name="pref_dictionary_file_summary_none">No dictionary selected</string>
+    <!-- settings: custom words -->
+    <string name="pref_dictionary_category_title">Custom words</string>
+    <string name="pref_dictionary_file_title">Word list file</string>
+    <string name="pref_dictionary_file_summary_none">No word list selected</string>
+    <!-- word list file name, followed by the number of words in it -->
+    <plurals name="pref_dictionary_file_summary_entries">
+        <item quantity="one">%1$s (%2$d entry)</item>
+        <item quantity="other">%1$s (%2$d entries)</item>
+    </plurals>
+    <!-- second line below the word list file name, shown when the list is too long to be used completely -->
+    <plurals name="pref_dictionary_file_summary_partly_used">
+        <item quantity="one">Too long. Only the first entry fits.</item>
+        <item quantity="other">Too long. Only the first %1$d entries fit.</item>
+    </plurals>
+    <!-- settings: reasons why a word list file can't be used (shown in the settings row, or as a toast for a file just picked) -->
+    <string name="dictionary_fault_unreadable">The word list can\'t be opened. It may have been moved or deleted.</string>
+    <string name="dictionary_fault_not_text">The word list isn\'t a UTF-8 text file.</string>
+    <string name="dictionary_fault_empty">The word list has no entries.</string>
+    <string name="dictionary_fault_entry_too_long">Line %1$d of the word list is too long (%2$d characters at most).</string>
+    <string name="dictionary_fault_too_large">The word list file is too large (%1$d KB at most).</string>
 
     <!-- settings: setup (enable Voxscribe as a keyboard, switch to it, and grant microphone access) -->
     <string name="pref_setup_category_title">Setup</string>

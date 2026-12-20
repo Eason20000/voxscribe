@@ -42,6 +42,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.y20k.voxscribe.helpers.AppThemeHelper
+import org.y20k.voxscribe.helpers.DictionaryHelper
 import org.y20k.voxscribe.helpers.ModelHelper
 import org.y20k.voxscribe.helpers.PreferencesHelper
 import java.util.Locale
@@ -55,7 +56,7 @@ class SettingsFragment: PreferenceFragmentCompat () {
     /* The model file preference — its summary reflects the currently picked model */
     private lateinit var modelFilePreference: Preference
 
-    /* The dictionary file preference — its summary shows the currently picked dictionary */
+    /* The dictionary file preference — its summary shows the currently picked dictionary or what is wrong with it */
     private lateinit var dictionaryFilePreference: Preference
 
     /* The warning banner (hosted in the activity layout) shown when no usable model is selected */
@@ -71,7 +72,7 @@ class SettingsFragment: PreferenceFragmentCompat () {
     /* Launches the Storage Access Framework picker for the dictionary file */
     private val dictionaryPickerLauncher: ActivityResultLauncher<Array<String>> =
         registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
-            if (uri != null) storeDictionary(uri)
+            if (uri != null) onDictionaryPicked(uri)
         }
 
     /* Overrides onCreatePreferences from PreferenceFragmentCompat */
@@ -358,10 +359,11 @@ class SettingsFragment: PreferenceFragmentCompat () {
         super.onDestroyView()
     }
 
-    /* Re-checks model validity whenever settings become visible — surfaces a model deleted or moved behind the app's back */
+    /* Re-checks model and dictionary whenever settings become visible — surfaces a file changed, deleted or moved behind the app's back */
     override fun onResume() {
         super.onResume()
         refreshModelState()
+        refreshDictionaryState()
     }
 
     /* Checks the stored model off the main thread and updates the warning banner with the result */
@@ -388,6 +390,49 @@ class SettingsFragment: PreferenceFragmentCompat () {
             ModelHelper.ModelState.UNREADABLE, ModelHelper.ModelState.INVALID_FORMAT ->
                 modelFilePreference.summary = getString(R.string.pref_model_file_summary_invalid)
             else -> updateModelSummary()
+        }
+    }
+
+    /* Checks the stored dictionary off the main thread and updates its summary with the result */
+    private fun refreshDictionaryState() {
+        val context = requireContext().applicationContext
+        viewLifecycleOwner.lifecycleScope.launch {
+            val dictionary: DictionaryHelper.Dictionary = withContext(Dispatchers.IO) { DictionaryHelper.readDictionary(context) }
+            applyDictionaryState(dictionary)
+        }
+    }
+
+    /* Shows the dictionary's name and number of entries (plus a note if not all are used), or the reason why it can't be used */
+    private fun applyDictionaryState(dictionary: DictionaryHelper.Dictionary) {
+        when (dictionary.state) {
+            DictionaryHelper.DictionaryState.NOT_SELECTED -> updateDictionarySummary()
+            DictionaryHelper.DictionaryState.VALID -> {
+                val count: Int = dictionary.entryCount
+                val usedCount: Int = dictionary.entries.size
+                val nameAndCount: String = resources.getQuantityString(
+                    R.plurals.pref_dictionary_file_summary_entries, count, PreferencesHelper.loadDictionaryDisplayName(), count
+                )
+                dictionaryFilePreference.summary = if (usedCount < count) {
+                    "$nameAndCount\n${resources.getQuantityString(R.plurals.pref_dictionary_file_summary_partly_used, usedCount, usedCount)}"
+                } else {
+                    nameAndCount
+                }
+            }
+            else -> dictionaryFilePreference.summary = getDictionaryFaultMessage(dictionary)
+        }
+    }
+
+    /* Returns the message for a dictionary that can't be used (empty string if there is nothing wrong with it) */
+    private fun getDictionaryFaultMessage(dictionary: DictionaryHelper.Dictionary): String {
+        return when (dictionary.state) {
+            DictionaryHelper.DictionaryState.VALID, DictionaryHelper.DictionaryState.NOT_SELECTED -> ""
+            DictionaryHelper.DictionaryState.UNREADABLE -> getString(R.string.dictionary_fault_unreadable)
+            DictionaryHelper.DictionaryState.NOT_TEXT -> getString(R.string.dictionary_fault_not_text)
+            DictionaryHelper.DictionaryState.EMPTY -> getString(R.string.dictionary_fault_empty)
+            DictionaryHelper.DictionaryState.ENTRY_TOO_LONG ->
+                getString(R.string.dictionary_fault_entry_too_long, dictionary.lineNumber, Keys.MAX_DICTIONARY_ENTRY_LENGTH)
+            DictionaryHelper.DictionaryState.TOO_LARGE ->
+                getString(R.string.dictionary_fault_too_large, Keys.MAX_DICTIONARY_FILE_BYTES / 1024)
         }
     }
 
@@ -427,7 +472,22 @@ class SettingsFragment: PreferenceFragmentCompat () {
         updateModelSummary()
     }
 
-    /* Persists access to a picked dictionary file and stores its URI + display name */
+    /* Handles a dictionary file picked via SAF: checks it off the main thread, then either stores it or rejects it (keeping the previous dictionary) */
+    private fun onDictionaryPicked(uri: Uri) {
+        val context = requireContext().applicationContext
+        viewLifecycleOwner.lifecycleScope.launch {
+            val dictionary: DictionaryHelper.Dictionary = withContext(Dispatchers.IO) { DictionaryHelper.readDictionary(context, uri) }
+            if (dictionary.state == DictionaryHelper.DictionaryState.VALID) {
+                storeDictionary(uri)
+            } else {
+                // a faulty file is never saved — the previously selected dictionary (if any) stays put
+                Toast.makeText(context, getDictionaryFaultMessage(dictionary), Toast.LENGTH_LONG).show()
+            }
+            refreshDictionaryState()
+        }
+    }
+
+    /* Persists access to a checked dictionary file and stores its URI + display name */
     private fun storeDictionary(uri: Uri) {
         replaceFileAccess(PreferencesHelper.loadDictionaryUri(), uri, withWriteAccess = true)
         val displayName = queryDisplayName(uri) ?: uri.lastPathSegment.orEmpty()
