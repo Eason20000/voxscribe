@@ -20,6 +20,7 @@
 #include <algorithm>
 #include <exception>
 #include <string>
+#include <vector>
 #include "whisper.h"
 
 #define TAG "whisper_jni"
@@ -164,6 +165,38 @@ Java_org_y20k_voxscribe_WhisperBridge_nativeInitVad(JNIEnv * env, jobject thiz, 
 }
 
 
+/* Copies UTF-8 bytes from Kotlin into a string — whisper expects a terminating zero */
+static std::string to_string(JNIEnv * env, jbyteArray bytes) {
+    std::string text((size_t) env->GetArrayLength(bytes), '\0');
+    env->GetByteArrayRegion(bytes, 0, (jsize) text.size(), (jbyte *) &text[0]);
+    return text;
+}
+
+
+/* Tells whether whisper can take the whole prompt — it drops the beginning of a longer one. Also false if the check fails */
+extern "C" JNIEXPORT jboolean JNICALL
+Java_org_y20k_voxscribe_WhisperBridge_nativeFitsPrompt(JNIEnv * env, jobject thiz, jlong context_ptr, jbyteArray prompt) {
+    (void) thiz;
+    struct whisper_context * context = (struct whisper_context *) context_ptr;
+
+    // same exception guard as in nativeTranscribe
+    bool fits = false;
+    try {
+        const std::string prompt_text = to_string(env, prompt);
+        // a token stands for at least one byte, so there is always enough room
+        std::vector<whisper_token> tokens(prompt_text.size());
+        const int token_count = whisper_tokenize(context, prompt_text.c_str(), tokens.data(), (int) tokens.size());
+        // whisper reserves half of its text context for the prompt, one token of it for a marker
+        fits = token_count <= whisper_n_text_ctx(context) / 2 - 1;
+    } catch (const std::exception & exception) {
+        __android_log_print(ANDROID_LOG_ERROR, TAG, "whisper_tokenize threw: %s", exception.what());
+    } catch (...) {
+        __android_log_print(ANDROID_LOG_ERROR, TAG, "whisper_tokenize threw an unknown exception.");
+    }
+    return fits ? JNI_TRUE : JNI_FALSE;
+}
+
+
 /* Runs the full transcription and returns the transcript as UTF-8 bytes — null on failure.
    Returns bytes instead of a jstring because NewStringUTF expects modified UTF-8 and can
    abort on 4-byte UTF-8 sequences; the Kotlin side decodes with Charsets.UTF_8. The prompt
@@ -179,9 +212,8 @@ Java_org_y20k_voxscribe_WhisperBridge_nativeTranscribe(JNIEnv * env, jobject thi
     // null → auto-detection (whisper_full_params.language: nullptr, "" or "auto" all enable it)
     const char * language_chars = language != nullptr ? env->GetStringUTFChars(language, nullptr) : nullptr;
 
-    // copied into a string because whisper expects a terminating zero — an empty prompt has no effect
-    std::string prompt_text((size_t) env->GetArrayLength(prompt), '\0');
-    env->GetByteArrayRegion(prompt, 0, (jsize) prompt_text.size(), (jbyte *) &prompt_text[0]);
+    // an empty prompt has no effect
+    const std::string prompt_text = to_string(env, prompt);
 
     // n_threads is left at its default: min(4, hardware cores) — set by whisper_full_default_params
     struct whisper_full_params params = whisper_full_default_params(WHISPER_SAMPLING_GREEDY);

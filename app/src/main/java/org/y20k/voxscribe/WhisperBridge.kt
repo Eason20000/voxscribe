@@ -112,11 +112,10 @@ object WhisperBridge {
             null
         } else {
             // on a clip without speech a prompt makes whisper invent text
-            val usedWords: List<String> = if (hasSpeech(samples)) words else emptyList()
-            val prompt: ByteArray = usedWords.joinToString(Keys.DICTIONARY_ENTRY_SEPARATOR).toByteArray()
+            val usedWords: List<String> = if (hasSpeech(samples)) fitWords(words) else emptyList()
             Log.i(TAG, "Transcribing with ${usedWords.size} of ${words.size} words in the prompt.")
             val startTime: Long = SystemClock.elapsedRealtime()
-            val transcriptBytes: ByteArray? = nativeTranscribe(contextPtr, samples, if (language == "auto") null else language, prompt)
+            val transcriptBytes: ByteArray? = nativeTranscribe(contextPtr, samples, if (language == "auto") null else language, buildPrompt(usedWords))
             if (transcriptBytes == null) {
                 Log.e(TAG, "Transcription failed.")
                 null
@@ -184,6 +183,20 @@ object WhisperBridge {
     }
 
 
+    /* Returns the words from the top that whisper can take — of a prompt that is too long it would drop the first ones; only call while on whisperDispatcher */
+    private fun fitWords(words: List<String>): List<String> {
+        var count: Int = words.size
+        while (count > 0 && !nativeFitsPrompt(contextPtr, buildPrompt(words.take(count)))) count--
+        return words.take(count)
+    }
+
+
+    /* Joins the words into whisper's prompt, as UTF-8 bytes */
+    private fun buildPrompt(words: List<String>): ByteArray {
+        return words.joinToString(Keys.DICTIONARY_ENTRY_SEPARATOR).toByteArray()
+    }
+
+
     /* Frees the native contexts and forgets the loaded model — only call while on whisperDispatcher */
     private fun releaseContext() {
         if (contextPtr != 0L) {
@@ -201,6 +214,7 @@ object WhisperBridge {
 
     /* Native functions implemented in whisper_jni.cpp */
     private external fun nativeInit(fd: Int): Long
+    private external fun nativeFitsPrompt(contextPtr: Long, prompt: ByteArray): Boolean
     private external fun nativeTranscribe(contextPtr: Long, samples: FloatArray, language: String?, prompt: ByteArray): ByteArray?
     private external fun nativeRelease(contextPtr: Long)
     private external fun nativeInitVad(model: ByteArray): Long
