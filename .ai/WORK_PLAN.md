@@ -167,7 +167,7 @@ limits: 50 characters per line, 600 overall.
         - The sentences and all 20 single words still get the list (logged).
         - Speech check failed or not available → transcription runs without the list.
 
-- [ ] **P2.4 — A list that still overflows loses entries from the bottom, never the top**
+- [x] **P2.4 — A list that still overflows loses entries from the bottom, never the top**
     - Allowed files:
         - `app/src/main/cpp/whisper_jni.cpp`
         - `app/src/main/java/org/y20k/voxscribe/WhisperBridge.kt`

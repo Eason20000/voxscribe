@@ -4,7 +4,7 @@
 
 <!-- One short paragraph: active task, next iteration, anything blocked. Read this first when resuming. -->
 
-Task F: Speech check (formerly Speech gate), re-planned 2026-12-19. Phases P1 (`e79a8d1`, `26a046c`) and P2 (`20b9e0f`) done. Its P3 waits for task F: User dictionary (P4 decides whether Silero stays). Active: F: User dictionary, phase P1 done (`3dc7261`, `439ec03`, `9d16175`). P2.1 (`8e0f1bf`), P2.2 (`4286faf`) and P2.3 (`c203c2f`) done. Next: its P2.4.
+Task F: Speech check (formerly Speech gate), re-planned 2026-12-19. Phases P1 (`e79a8d1`, `26a046c`) and P2 (`20b9e0f`) done. Its P3 waits for task F: User dictionary (P4 decides whether Silero stays). Active: F: User dictionary, phases P1 (`3dc7261`, `439ec03`, `9d16175`) and P2 (`8e0f1bf`, `4286faf`, `c203c2f`, `401e400`) done. Next: plan its P3.
 
 ## Open issues
 
@@ -39,6 +39,19 @@ Newest first.
     - `path/to/file`
 - Notes: decisions made, issues encountered, things to watch next time.
 -->
+
+### 2026-12-20 — Phase P2 (User dictionary) complete
+- Outcome: done
+- Summary: dictation passes the word list to Whisper as a prompt when the speech check finds speech; the list is read fresh each time, limited to 500 bytes in settings and cut from the end to Whisper's 223 tokens.
+- Open issues carried forward: phone and release build not tested; the list can spoil single words (P2.2, P2.3) → P4.
+
+### 2026-12-20 — P2.4 (User dictionary) — A list that still overflows loses entries from the bottom, never the top
+- Outcome: done (`401e400`)
+- Files changed:
+    - `app/src/main/cpp/whisper_jni.cpp`
+    - `app/src/main/java/org/y20k/voxscribe/WhisperBridge.kt`
+- Notes: `nativeFitsPrompt` tokenizes the prompt with the loaded model and compares it with half the text context less one marker token (223); `fitWords` drops entries from the end until it fits. `whisper_token_count` not used, it logs an error on every call. Emulator, `ggml-base-q5_1.bin`, recorded clips through a throwaway build with `WHISPER_DEBUG`, which prints the prompt really used: test words + codes (44 entries, 496 bytes) untrimmed → 223 tokens, starts mid-code, target words wrong; trimmed → 32 entries, 221 tokens, target words right; codes only → 30 of 45, 222 tokens; test words + ordinary names (48 entries, 498 bytes) → all, 182 tokens, target words right; rare characters → 16 of 30, 220 tokens; `dictionary-ct3003.txt` → 9 of 9, 46 tokens, transcripts as in P2.2; no speech → no prompt. At most 7 ms. Settings doesn't show this trimming (decision 2026-12-20). Real build: dictation with the silent mic only, function exported, no prompt logging. Crash buffer empty. Restored: Gboard default, debug IME disabled, prefs identical, base model and clips removed. Not tested: phone, release build.
+- Brief: the prompt is cut to Whisper's token limit in `WhisperBridge`, entries from the top win.
 
 ### 2026-12-20 — P2.3 (User dictionary) — Clips without speech are transcribed without the list
 - Outcome: done (`c203c2f`)
