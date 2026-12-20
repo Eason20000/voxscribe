@@ -4,7 +4,7 @@
 
 <!-- One short paragraph: active task, next iteration, anything blocked. Read this first when resuming. -->
 
-Task F: Speech check (formerly Speech gate), re-planned 2026-12-19. Phases P1 (`e79a8d1`, `26a046c`) and P2 (`20b9e0f`) done. Its P3 waits for task F: User dictionary (P4 decides whether Silero stays). Active: F: User dictionary, P1.1 done (`3dc7261`). Next: its P1.2.
+Task F: Speech check (formerly Speech gate), re-planned 2026-12-19. Phases P1 (`e79a8d1`, `26a046c`) and P2 (`20b9e0f`) done. Its P3 waits for task F: User dictionary (P4 decides whether Silero stays). Active: F: User dictionary, P1.1 (`3dc7261`) and P1.2 (`439ec03`) done. Next: its P1.3.
 
 ## Open issues
 
@@ -18,6 +18,8 @@ Task F: Speech check (formerly Speech gate), re-planned 2026-12-19. Phases P1 (`
 - YYYY-MM-DD — <decision>. Why: <reason>. Alternatives considered: <if any>.
 -->
 
+- 2026-12-20 — A word list that is too long overall is used up to the limit, not rejected (y20k). Why: one character too many would switch off the whole list. Alternatives considered: reject it, as decided on 2026-12-19; correct the transcript afterwards, which allows large lists but can change correct words.
+- 2026-12-20 — The app says "Custom words" / "Word list file", not "dictionary" (y20k). Why: "dictionary" suggests a huge file, Whisper's prompt holds 224 tokens. Code names stay `Dictionary…`. Alternatives considered: rename the code too.
 - 2026-12-19 — The next release ships with the user dictionary (y20k). Why: the bundled VAD model is only of use with it. Alternatives considered: release earlier and take the model out first.
 - 2026-12-19 — The speech check does not decide whether Whisper runs, only whether it gets the dictionary prompt (P2.1 dropped). Why: at threshold 0.5 the check rejects whispered speech (peak 0.21) that Whisper still transcribes; a missed clip then costs the prompt, not the text. Alternatives considered: gate with threshold 0.15 (fabric noise peaks at 0.096, the weakest whispered piece at 0.14 — one noise recording only); no check at all (a word list turns some silent clips into "Zwei").
 - 2026-12-19 — Speech check: minimum speech length 100 ms instead of whisper's 250 ms (P1.2). Why: 250 ms missed "Ab" in both recordings; 150 ms only just catches it, speechless clips stay at 0 segments even at 50 ms. Alternatives considered: 150 ms, 200 ms.
@@ -35,6 +37,16 @@ Newest first.
     - `path/to/file`
 - Notes: decisions made, issues encountered, things to watch next time.
 -->
+
+### 2026-12-20 — P1.2 (User dictionary) — A faulty file is recognised and the reason shown
+- Outcome: done (`439ec03`)
+- Files changed:
+    - `app/src/main/java/org/y20k/voxscribe/helpers/DictionaryHelper.kt`
+    - `app/src/main/java/org/y20k/voxscribe/SettingsFragment.kt`
+    - `app/src/main/java/org/y20k/voxscribe/Keys.kt`
+    - `app/src/main/res/values/strings.xml`
+- Notes: `DictionaryHelper.readDictionary` returns state, the entries that fit, the count of all entries and the faulty line's number. Only entries count towards the limits (50 each, 600 together without separators, provisional); at most 64 KB + 1 byte are read. Text = valid UTF-8 without zero bytes, so UTF-16 is rejected. Faulty pick → toast, previous list stays; stored file faulty → reason in the row; list too long → second line in the row, no toast (y20k). Emulator: byte order mark, CRLF, umlauts, comments → right count; 600 characters → all 12 entries, 601 → first 12 of 13; empty, comments only, 51-character line (line 4), Latin-1, UTF-16, 210 MB, Whisper model → rejected with the right reason; stored file extended, broken, emptied, repaired, deleted → row follows on return. Empty file, model file and the edits to a stored file were tested before the rename and the new handling of long lists, not repeated. Crash buffer empty. Not tested: phone, release build, cloud storage providers.
+- Brief: `DictionaryHelper` = single source of truth for the word list file; shown as "Custom words" in settings.
 
 ### 2026-12-20 — P1.1 (User dictionary) — A dictionary file can be picked and is remembered
 - Outcome: done (`3dc7261`)

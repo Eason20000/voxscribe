@@ -79,13 +79,14 @@ that it spells them correctly. Design and evidence:
 | Phase | Name | Description | Depends on |
 |-------|------|-------------|------------|
 | P1    | Dictionary file | Pick and remove a file in settings; Voxscribe checks it and shows the number of entries or the exact fault. Dictation unchanged. | — |
-| P2    | Words reach Whisper | The list goes to Whisper as a prompt when the speech check finds speech; file read fresh for each dictation, a faulty one isn't used. | P1 |
-| P3    | Warning and editing | The panel briefly warns about a faulty file after each dictation; settings gets the "Edit dictionary" row. | P1, P2 |
+| P2    | Words reach Whisper | The list goes to Whisper as a prompt when the speech check finds speech; file read fresh for each dictation, a faulty one isn't used, of a list that's too long only the entries that fit. | P1 |
+| P3    | Warning and editing | The panel briefly warns about a faulty file after each dictation; settings gets the "Edit word list" row. | P1, P2 |
 | P4    | Measure and document | Phone test with y20k's real words: hit rate, timing, "Zwei" on silent clips. Decide whether Silero stays. Dictionary in the README. | P2, P3 |
 
 ### Notes and risks
 
 - The prompt is a nudge, not a guarantee: 4 of 5 target words right in the spike.
+- The settings call it "Custom words" / "Word list file" since P1.2; code and plan keep "dictionary".
 - Size limit: provisional in P1, replaced in P2 by one measured in tokens.
 - Which editors write back to the file only shows in P3; if hardly any do, drop the row.
 - `F: Speech check` P3 (licence, F-Droid recipe) comes after P4 and only if Silero stays; otherwise the model comes out before the release.
@@ -113,7 +114,7 @@ limits: 50 characters per line, 600 overall.
         - Read access is kept, write access too where the provider grants it; the model's access is unaffected.
         - Keeping and releasing file access is one piece of code shared with the model.
 
-- [ ] **P1.2 — A faulty file is recognised and the reason shown**
+- [x] **P1.2 — A faulty file is recognised and the reason shown**
     - Allowed files:
         - `app/src/main/java/org/y20k/voxscribe/helpers/DictionaryHelper.kt` (new)
         - `app/src/main/java/org/y20k/voxscribe/SettingsFragment.kt`
@@ -121,7 +122,8 @@ limits: 50 characters per line, 600 overall.
         - `app/src/main/res/values/strings.xml`
     - Acceptance criteria:
         - A good file shows its name and the number of entries; blank lines and `#` comments don't count, Windows line endings and umlauts work.
-        - A picked file that isn't text, is empty, has a line that's too long (with its number) or is too long overall is rejected with its reason; the previous dictionary stays.
+        - A picked file that isn't text, is empty, has a line that's too long (with its number) or is larger than 64 KB is rejected with its reason; the previous dictionary stays.
+        - A list that's too long overall is accepted; the row says how many entries from the top fit.
         - File changed or deleted later → the row shows the reason on return to settings.
         - A huge file is rejected without being read in full.
 
@@ -132,7 +134,7 @@ limits: 50 characters per line, 600 overall.
         - `app/src/main/res/values/strings.xml`
     - Acceptance criteria:
         - With a file selected, the row opens a dialog with "Choose another file" and "Remove"; without one it opens the picker.
-        - "Remove" → "No dictionary selected", file access released, the file itself untouched; the model still works.
+        - "Remove" → "No word list selected", file access released, the file itself untouched; the model still works.
 
 ---
 

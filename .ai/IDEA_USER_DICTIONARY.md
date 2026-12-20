@@ -183,6 +183,22 @@ silence, fabric noise, breath, pauses; partly cut from the same recordings):
   list's help. Replaces the gate from round 2; the check is in
   `WhisperBridge`, logged only (`F: Speech check`).
 
+### Comparable apps: name and size (2026-12-20)
+
+- Superwhisper ("Vocabulary"): keep it short, too many words can confuse the
+  model — superwhisper.com/docs/get-started/interface-vocabulary
+- Spokenly (Whisper prompt): under 900 characters —
+  spokenly.app/docs/whisper-prompting
+- VoiceInk ("Vocabulary"): all words in the prompt, plus phonetic correction of
+  the transcript — github.com/Beingpax/VoiceInk
+- Handy ("Custom Words"): fuzzy correction of the transcript, A–Z and digits only
+  — github.com/cjpais/Handy
+- Wispr Flow ("Dictionary"): bulk import of up to 1,000 entries, mechanism not
+  documented — docs.wisprflow.ai/articles/8955301725
+- Whisper reads only the last 224 prompt tokens —
+  developers.openai.com/cookbook/examples/whisper_prompting_guide
+- → Large lists would need correction after transcription; not planned.
+
 ## Decisions (y20k, 2026-12-19)
 
 - **File:** plain UTF-8 text, one entry per line. Blank lines are ignored, lines
@@ -190,7 +206,11 @@ silence, fabric noise, breath, pauses; partly cut from the same recordings):
 - **Words only** in the first version. Replacements (`CT-3003 → c't 3003`) can
   follow later without breaking existing files.
 - **Faulty file:** not used at all, dictation still goes through, the user is
-  warned. Faulty = not text, empty, a line too long, too much text overall.
+  warned. Faulty = not text, empty, a line too long, file
+  over 64 KB. Too much text overall is not a fault (y20k, 2026-12-20): the
+  entries from the top that fit are used, the settings row says how many.
+- **Name in the app** (y20k, 2026-12-20): "Custom words" / "Word list file" —
+  "dictionary" suggests a huge file.
 - **Warning:** briefly in the panel, in the slot of "Nothing recognized", after
   every dictation while the problem lasts. The exact reason is in settings
   ("line 12 is too long", "file not found"). No permanent banner.
