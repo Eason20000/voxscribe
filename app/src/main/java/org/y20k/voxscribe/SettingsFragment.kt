@@ -48,6 +48,10 @@ import org.y20k.voxscribe.helpers.PreferencesHelper
 import java.util.Locale
 
 
+/* Access flags for files the app may also hand to other apps for editing */
+private const val READ_WRITE_FLAGS: Int = Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION
+
+
 /*
  * SettingsFragment class
  */
@@ -245,13 +249,17 @@ class SettingsFragment: PreferenceFragmentCompat () {
         }
         screen.addPreference(dictionaryCategory)
 
-        // dictionary file picker: launches SAF, persists the access grant, stores URI + display name
+        // dictionary file picker: launches SAF, persists the access grant, stores URI + display name — with a file selected it offers to replace or remove it
         dictionaryFilePreference = Preference(context).apply {
             title = getString(R.string.pref_dictionary_file_title)
             setIcon(R.drawable.ic_dictionary_24)
             isPersistent = false
             setOnPreferenceClickListener {
-                dictionaryPickerLauncher.launch(arrayOf("*/*"))
+                if (PreferencesHelper.loadDictionaryUri().isEmpty()) {
+                    dictionaryPickerLauncher.launch(arrayOf("*/*"))
+                } else {
+                    showDictionaryDialog()
+                }
                 true
             }
         }
@@ -449,6 +457,18 @@ class SettingsFragment: PreferenceFragmentCompat () {
             .show()
     }
 
+    /* Shows a dialog that offers to replace or remove the selected dictionary */
+    private fun showDictionaryDialog() {
+        val actions: Array<String> = arrayOf(getString(R.string.dictionary_dialog_choose_file), getString(R.string.dictionary_dialog_remove))
+        MaterialAlertDialogBuilder(requireContext())
+            .setTitle(R.string.pref_dictionary_file_title)
+            .setItems(actions) { _, index ->
+                if (index == 0) dictionaryPickerLauncher.launch(arrayOf("*/*")) else removeDictionary()
+            }
+            .setNegativeButton(R.string.dialog_button_close, null)
+            .show()
+    }
+
     /* Handles a model file picked via SAF: validates it off the main thread, then either stores it or rejects it (keeping the previous model) */
     private fun onModelPicked(uri: Uri) {
         val context = requireContext().applicationContext
@@ -495,24 +515,32 @@ class SettingsFragment: PreferenceFragmentCompat () {
         updateDictionarySummary()
     }
 
+    /* Forgets the selected dictionary and releases the access to its file — the file itself stays untouched */
+    private fun removeDictionary() {
+        releaseFileAccess(PreferencesHelper.loadDictionaryUri())
+        PreferencesHelper.removeDictionary()
+        refreshDictionaryState()
+    }
+
     /* Keeps access to a newly picked file (write access only if asked for and granted) and releases the access to the one it replaces */
     private fun replaceFileAccess(previousUri: String, uri: Uri, withWriteAccess: Boolean = false) {
         val resolver = requireContext().contentResolver
-        val readWriteFlags = Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION
-        // release the previous file's persistable grant so it does not leak (SAF caps persisted grants)
-        if (previousUri.isNotEmpty() && previousUri != uri.toString()) {
-            runCatching {
-                resolver.releasePersistableUriPermission(Uri.parse(previousUri), readWriteFlags)
-            }
-        }
+        if (previousUri.isNotEmpty() && previousUri != uri.toString()) releaseFileAccess(previousUri)
         // keep access to the new file across app restarts and reboots
         val writeAccessKept = withWriteAccess && runCatching {
-            resolver.takePersistableUriPermission(uri, readWriteFlags)
+            resolver.takePersistableUriPermission(uri, READ_WRITE_FLAGS)
         }.isSuccess
         if (!writeAccessKept) {
             runCatching {
                 resolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION)
             }
+        }
+    }
+
+    /* Releases a file's persistable grant so it does not leak (SAF caps persisted grants) */
+    private fun releaseFileAccess(uriString: String) {
+        runCatching {
+            requireContext().contentResolver.releasePersistableUriPermission(Uri.parse(uriString), READ_WRITE_FLAGS)
         }
     }
 

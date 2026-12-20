@@ -120,6 +120,14 @@ object PreferencesHelper {
             .apply()
     }
 
+    /* Removes the picked dictionary file's URI and display name */
+    fun removeDictionary() {
+        sharedPreferences.edit()
+            .remove(Keys.PREF_DICTIONARY_URI)
+            .remove(Keys.PREF_DICTIONARY_DISPLAY_NAME)
+            .apply()
+    }
+
     /* Loads the picked dictionary file's URI (empty string if no dictionary is selected) */
     fun loadDictionaryUri(): String {
         return sharedPreferences.getString(Keys.PREF_DICTIONARY_URI, "") ?: ""
