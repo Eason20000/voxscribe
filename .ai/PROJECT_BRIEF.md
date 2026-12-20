@@ -44,7 +44,8 @@ committed to the focused text field. The only regular UI is a settings screen
     `Keys` (constants).
   - `ui/` — `InputViewLayoutHolder` (inflates + wires the input view).
   - `helpers/` — `PreferencesHelper`, `ModelHelper` (single source of truth for
-    model validity), `RecorderHelper` (AudioRecord push-to-talk capture),
+    model validity), `DictionaryHelper` (same for the word list),
+    `RecorderHelper` (AudioRecord push-to-talk capture),
     `AppThemeHelper` (theme selection, dynamic colors, IME-themed context).
 - **DI:** none — manual construction.
 - **Async:** Kotlin coroutines.
@@ -72,13 +73,14 @@ committed to the focused text field. The only regular UI is a settings screen
 | `app/src/main/java/org/y20k/voxscribe/Keys.kt` | Constants and preference keys |
 | `app/src/main/java/org/y20k/voxscribe/VoiceInputService.kt` | `InputMethodService` — IME lifecycle, recording→transcription→commit flow, space key (tap = space, hold = punctuation popup), backspace key (tap = character, hold = word-by-word delete), cursor-move swipe on the panel background, double tap on the panel background = line break (multi-line fields only), or keyboard-style Enter via `EditorInfo` (setting, default off); background gestures can be switched off in settings (default on), re-read on every panel show |
 | `app/src/main/java/org/y20k/voxscribe/MainActivity.kt` | Launcher/entry activity — hosts the settings fragment under a toolbar |
-| `app/src/main/java/org/y20k/voxscribe/SettingsFragment.kt` | `PreferenceFragmentCompat` — model picker, language modes, info action, theme + dynamic-colors, panel-gestures + double-tap-as-Enter switches, setup actions, about |
+| `app/src/main/java/org/y20k/voxscribe/SettingsFragment.kt` | `PreferenceFragmentCompat` — model picker, word list picker, language modes, info action, theme + dynamic-colors, panel-gestures + double-tap-as-Enter switches, setup actions, about |
 | `app/src/main/java/org/y20k/voxscribe/PermissionActivity.kt` | Transparent trampoline for `RECORD_AUDIO` request from the IME |
 | `app/src/main/java/org/y20k/voxscribe/WhisperBridge.kt` | Kotlin side of the JNI bridge — init/transcribe/release |
 | `app/src/main/java/org/y20k/voxscribe/TranscriptProcessor.kt` | Pass-through post-processing seam (V2 hook) |
 | `app/src/main/java/org/y20k/voxscribe/ui/InputViewLayoutHolder.kt` | Inflates/wires the input view |
 | `app/src/main/java/org/y20k/voxscribe/helpers/PreferencesHelper.kt` | `SharedPreferences` wrapper |
 | `app/src/main/java/org/y20k/voxscribe/helpers/ModelHelper.kt` | Model URI validity (readable + GGML magic) |
+| `app/src/main/java/org/y20k/voxscribe/helpers/DictionaryHelper.kt` | Word list reading + validity |
 | `app/src/main/java/org/y20k/voxscribe/helpers/RecorderHelper.kt` | `AudioRecord` capture, 16 kHz mono float |
 | `app/src/main/java/org/y20k/voxscribe/helpers/AppThemeHelper.kt` | Theme selection + dynamic colors; themed context for the IME panel |
 | `app/src/main/res/xml/method.xml` | IME declaration — voice subtype |
@@ -104,7 +106,8 @@ committed to the focused text field. The only regular UI is a settings screen
 - **`switchToPreviousInputMethod()`** — return to the normal keyboard
   (Android-14 quirk depends partly on the calling keyboard).
 - **Storage Access Framework** — `ACTION_OPEN_DOCUMENT` +
-  `takePersistableUriPermission` for the model file; survives reboots.
+  `takePersistableUriPermission` for the model file (read) and the word list
+  (read + write if granted); survives reboots.
 - **AudioRecord** — 16 kHz mono PCM, converted to float for whisper.cpp.
 - **RECORD_AUDIO runtime permission** — requested via transparent trampoline
   activity (IME windows cannot request permissions).
@@ -212,6 +215,5 @@ No other third-party libraries. No Play Services, no analytics, no cloud.
 `TranscriptProcessor` and the reserved input-view container + settings room:
 (a) AI post-processing of the transcript (local or cloud, undecided; settings
 toggle); (b) automatic translation (settings toggle + on-demand control on the
-panel). (c) User dictionary (names, jargon) as an external file passed to
-Whisper via `initial_prompt` — research, design proposal and open questions in
-`.ai/IDEA_USER_DICTIONARY.md`. Do not build without a new work plan.
+panel). Do not build without a new work plan. (c) User dictionary ("Custom
+words" in settings) — in progress, see `.ai/WORK_PLAN.md`.
