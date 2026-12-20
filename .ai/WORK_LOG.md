@@ -4,7 +4,7 @@
 
 <!-- One short paragraph: active task, next iteration, anything blocked. Read this first when resuming. -->
 
-Task F: Speech check (formerly Speech gate), re-planned 2026-12-19. Phases P1 (`e79a8d1`, `26a046c`) and P2 (`20b9e0f`) done. Its P3 waits for task F: User dictionary (P4 decides whether Silero stays). Active: F: User dictionary, phase P1 done (`3dc7261`, `439ec03`, `9d16175`). P2.1 (`8e0f1bf`) and P2.2 (`4286faf`) done. Next: its P2.3.
+Task F: Speech check (formerly Speech gate), re-planned 2026-12-19. Phases P1 (`e79a8d1`, `26a046c`) and P2 (`20b9e0f`) done. Its P3 waits for task F: User dictionary (P4 decides whether Silero stays). Active: F: User dictionary, phase P1 done (`3dc7261`, `439ec03`, `9d16175`). P2.1 (`8e0f1bf`), P2.2 (`4286faf`) and P2.3 (`c203c2f`) done. Next: its P2.4.
 
 ## Open issues
 
@@ -39,6 +39,13 @@ Newest first.
     - `path/to/file`
 - Notes: decisions made, issues encountered, things to watch next time.
 -->
+
+### 2026-12-20 — P2.3 (User dictionary) — Clips without speech are transcribed without the list
+- Outcome: done (`c203c2f`)
+- Files changed:
+    - `app/src/main/java/org/y20k/voxscribe/WhisperBridge.kt`
+- Notes: `logSpeechCheck` became `hasSpeech`, also false if the check fails or its model isn't loaded; without speech the prompt stays empty. The log shows how many words went into the prompt, not which. Emulator, `ggml-base-q5_1.bin`, `dictionary-ct3003.txt`, recorded clips through a throwaway build: 10 clips without speech (digital zeros, room silence, fabric noise, pauses) → 0 of 9 words, no text, "Nothing recognized"; 4 sentence clips → 9 of 9, transcripts as in P2.2; 20 single words → 9 of 9 each; check forced to fail (22 clips) and broken speech model (2 clips) → 0 of 9, transcription runs. Single words with and without the list: one of two "Nein" → "9" (the other is "9." without it too), one "acht" → "8", "Yes." → "Yes", "Ab" wrong both ways → P4. Real build: dictation with the silent mic, crash buffer empty. Restored: Gboard default, debug IME disabled, prefs identical. Not tested: phone, release build.
+- Brief: the speech check decides whether the word list goes into the prompt; without speech or without a working check it stays out.
 
 ### 2026-12-20 — P2.2 (User dictionary) — Dictation uses the word list
 - Outcome: done (`4286faf`)
