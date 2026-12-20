@@ -4,7 +4,7 @@
 
 <!-- One short paragraph: active task, next iteration, anything blocked. Read this first when resuming. -->
 
-Task F: Speech check (formerly Speech gate), re-planned 2026-12-19. Phases P1 (`e79a8d1`, `26a046c`) and P2 (`20b9e0f`) done. Its P3 waits for task F: User dictionary (P4 decides whether Silero stays). Active: F: User dictionary, P1 planned. Next: its P1.1.
+Task F: Speech check (formerly Speech gate), re-planned 2026-12-19. Phases P1 (`e79a8d1`, `26a046c`) and P2 (`20b9e0f`) done. Its P3 waits for task F: User dictionary (P4 decides whether Silero stays). Active: F: User dictionary, P1.1 done (`3dc7261`). Next: its P1.2.
 
 ## Open issues
 
@@ -35,6 +35,17 @@ Newest first.
     - `path/to/file`
 - Notes: decisions made, issues encountered, things to watch next time.
 -->
+
+### 2026-12-20 — P1.1 (User dictionary) — A dictionary file can be picked and is remembered
+- Outcome: done (`3dc7261`)
+- Files changed:
+    - `app/src/main/java/org/y20k/voxscribe/SettingsFragment.kt`
+    - `app/src/main/java/org/y20k/voxscribe/helpers/PreferencesHelper.kt`
+    - `app/src/main/java/org/y20k/voxscribe/Keys.kt`
+    - `app/src/main/res/values/strings.xml`
+    - `app/src/main/res/drawable/ic_dictionary_24.xml`
+- Notes: `replaceFileAccess` keeps and releases file access for model and dictionary; only the dictionary asks for write access, with a fallback to read only. Any file is accepted until P1.2: the model file picked as dictionary and then replaced would cost the model its access; not guarded, since P1.2 rejects non-text files. Emulator: no file → "No dictionary selected"; pick and replace → name shown, read + write persisted, the old grant released; picker cancelled → unchanged; app restart and reboot → name and grant kept; model swapped and back → read only persisted, dictionary grant untouched; a dictation with the silent mic transcribed, crash buffer empty. Not tested: the read-only fallback (the Downloads provider grants write), phone, release build.
+- Brief: dictionary file as a second SAF file, picked in settings; not used for dictation yet.
 
 ### 2026-12-19 — Phase P2 complete
 - Outcome: done

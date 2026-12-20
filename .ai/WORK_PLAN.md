@@ -100,7 +100,7 @@ that it spells them correctly. Design and evidence:
 three files. New strings in English; translations via Weblate. Provisional
 limits: 50 characters per line, 600 overall.
 
-- [ ] **P1.1 — A dictionary file can be picked and is remembered**
+- [x] **P1.1 — A dictionary file can be picked and is remembered**
     - Allowed files:
         - `app/src/main/java/org/y20k/voxscribe/SettingsFragment.kt`
         - `app/src/main/java/org/y20k/voxscribe/helpers/PreferencesHelper.kt`
