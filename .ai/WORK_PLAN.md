@@ -127,7 +127,7 @@ limits: 50 characters per line, 600 overall.
         - File changed or deleted later → the row shows the reason on return to settings.
         - A huge file is rejected without being read in full.
 
-- [ ] **P1.3 — The dictionary can be removed**
+- [x] **P1.3 — The dictionary can be removed**
     - Allowed files:
         - `app/src/main/java/org/y20k/voxscribe/SettingsFragment.kt`
         - `app/src/main/java/org/y20k/voxscribe/helpers/PreferencesHelper.kt`

@@ -4,7 +4,7 @@
 
 <!-- One short paragraph: active task, next iteration, anything blocked. Read this first when resuming. -->
 
-Task F: Speech check (formerly Speech gate), re-planned 2026-12-19. Phases P1 (`e79a8d1`, `26a046c`) and P2 (`20b9e0f`) done. Its P3 waits for task F: User dictionary (P4 decides whether Silero stays). Active: F: User dictionary, P1.1 (`3dc7261`) and P1.2 (`439ec03`) done. Next: its P1.3.
+Task F: Speech check (formerly Speech gate), re-planned 2026-12-19. Phases P1 (`e79a8d1`, `26a046c`) and P2 (`20b9e0f`) done. Its P3 waits for task F: User dictionary (P4 decides whether Silero stays). Active: F: User dictionary, phase P1 done (`3dc7261`, `439ec03`, `9d16175`). Next: plan the iterations of its P2.
 
 ## Open issues
 
@@ -37,6 +37,20 @@ Newest first.
     - `path/to/file`
 - Notes: decisions made, issues encountered, things to watch next time.
 -->
+
+### 2026-12-20 — Phase P1 (User dictionary) complete
+- Outcome: done
+- Summary: a word list file can be picked, is checked on pick and on every return to settings, and can be removed; dictation is unchanged.
+- Open issues carried forward: size limit provisional (600 characters without separators) → P2 measures it in tokens.
+
+### 2026-12-20 — P1.3 (User dictionary) — The dictionary can be removed
+- Outcome: done (`9d16175`)
+- Files changed:
+    - `app/src/main/java/org/y20k/voxscribe/SettingsFragment.kt`
+    - `app/src/main/java/org/y20k/voxscribe/helpers/PreferencesHelper.kt`
+    - `app/src/main/res/values/strings.xml`
+- Notes: With a list selected, also a faulty one, the row opens a dialog (list of two actions + "Close"), without one the picker. No confirmation step: the file stays and can be picked again. `releaseFileAccess` is split off from `replaceFileAccess` and serves both. Emulator: Close → unchanged; choose another file → new list, old grant released; Remove → "No word list selected", grant released, model grant kept, file checksum unchanged; list whose file was deleted → removable, no grant left; a dictation with the silent mic afterwards transcribed, crash buffer empty. Not tested: phone, release build, rotation with the dialog open.
+- Brief: none beyond P1.1 and P1.2.
 
 ### 2026-12-20 — P1.2 (User dictionary) — A faulty file is recognised and the reason shown
 - Outcome: done (`439ec03`)
