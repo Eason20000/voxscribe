@@ -105,15 +105,16 @@ object WhisperBridge {
     }
 
 
-    /* Transcribes the given 16 kHz mono samples — language is an ISO 639-1 code, null or "auto" enables auto-detection */
-    suspend fun transcribe(samples: FloatArray, language: String?): String? = withContext(whisperDispatcher) {
+    /* Transcribes the given 16 kHz mono samples — language is an ISO 639-1 code, null or "auto" enables auto-detection; words go to whisper as a prompt, so that it prefers their spelling */
+    suspend fun transcribe(samples: FloatArray, language: String?, words: List<String>): String? = withContext(whisperDispatcher) {
         if (contextPtr == 0L) {
             Log.e(TAG, "Unable to transcribe: no model loaded.")
             null
         } else {
             logSpeechCheck(samples)
+            val prompt: ByteArray = words.joinToString(Keys.DICTIONARY_ENTRY_SEPARATOR).toByteArray()
             val startTime: Long = SystemClock.elapsedRealtime()
-            val transcriptBytes: ByteArray? = nativeTranscribe(contextPtr, samples, if (language == "auto") null else language)
+            val transcriptBytes: ByteArray? = nativeTranscribe(contextPtr, samples, if (language == "auto") null else language, prompt)
             if (transcriptBytes == null) {
                 Log.e(TAG, "Transcription failed.")
                 null
@@ -196,7 +197,7 @@ object WhisperBridge {
 
     /* Native functions implemented in whisper_jni.cpp */
     private external fun nativeInit(fd: Int): Long
-    private external fun nativeTranscribe(contextPtr: Long, samples: FloatArray, language: String?): ByteArray?
+    private external fun nativeTranscribe(contextPtr: Long, samples: FloatArray, language: String?, prompt: ByteArray): ByteArray?
     private external fun nativeRelease(contextPtr: Long)
     private external fun nativeInitVad(model: ByteArray): Long
     private external fun nativeCountSpeechSegments(vadContextPtr: Long, samples: FloatArray): Int

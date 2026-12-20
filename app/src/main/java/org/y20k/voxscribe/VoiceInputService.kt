@@ -46,6 +46,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.y20k.voxscribe.helpers.AppThemeHelper
+import org.y20k.voxscribe.helpers.DictionaryHelper
 import org.y20k.voxscribe.helpers.ModelHelper
 import org.y20k.voxscribe.helpers.PreferencesHelper
 import org.y20k.voxscribe.helpers.RecorderHelper
@@ -456,8 +457,10 @@ class VoiceInputService: InputMethodService () {
             // loads lazily on first use, reuses the resident model, reloads if the picked model changed;
             // false means the model is no longer usable — handled in the else branch below
             if (WhisperBridge.ensureModelLoaded(this)) {
+                // read fresh for every dictation, the file can change any time — without a usable one there are no entries
+                val dictionary: DictionaryHelper.Dictionary = withContext(Dispatchers.IO) { DictionaryHelper.readDictionary(this@VoiceInputService) }
                 // null (auto mode) enables whisper's auto-detection; otherwise the active favourite ISO code
-                val transcript: String? = WhisperBridge.transcribe(samples, resolveTranscriptionLanguage())
+                val transcript: String? = WhisperBridge.transcribe(samples, resolveTranscriptionLanguage(), dictionary.entries)
                 if (transcript != null) {
                     Log.i(TAG, "Transcript: $transcript")
                     recognizedNothing = !commitTranscript(transcript)

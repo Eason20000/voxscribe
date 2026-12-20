@@ -166,9 +166,10 @@ Java_org_y20k_voxscribe_WhisperBridge_nativeInitVad(JNIEnv * env, jobject thiz, 
 
 /* Runs the full transcription and returns the transcript as UTF-8 bytes — null on failure.
    Returns bytes instead of a jstring because NewStringUTF expects modified UTF-8 and can
-   abort on 4-byte UTF-8 sequences; the Kotlin side decodes with Charsets.UTF_8. */
+   abort on 4-byte UTF-8 sequences; the Kotlin side decodes with Charsets.UTF_8. The prompt
+   comes in as UTF-8 bytes for the same reason. */
 extern "C" JNIEXPORT jbyteArray JNICALL
-Java_org_y20k_voxscribe_WhisperBridge_nativeTranscribe(JNIEnv * env, jobject thiz, jlong context_ptr, jfloatArray samples, jstring language) {
+Java_org_y20k_voxscribe_WhisperBridge_nativeTranscribe(JNIEnv * env, jobject thiz, jlong context_ptr, jfloatArray samples, jstring language, jbyteArray prompt) {
     (void) thiz;
     struct whisper_context * context = (struct whisper_context *) context_ptr;
 
@@ -178,9 +179,14 @@ Java_org_y20k_voxscribe_WhisperBridge_nativeTranscribe(JNIEnv * env, jobject thi
     // null → auto-detection (whisper_full_params.language: nullptr, "" or "auto" all enable it)
     const char * language_chars = language != nullptr ? env->GetStringUTFChars(language, nullptr) : nullptr;
 
+    // copied into a string because whisper expects a terminating zero — an empty prompt has no effect
+    std::string prompt_text((size_t) env->GetArrayLength(prompt), '\0');
+    env->GetByteArrayRegion(prompt, 0, (jsize) prompt_text.size(), (jbyte *) &prompt_text[0]);
+
     // n_threads is left at its default: min(4, hardware cores) — set by whisper_full_default_params
     struct whisper_full_params params = whisper_full_default_params(WHISPER_SAMPLING_GREEDY);
     params.language         = language_chars;
+    params.initial_prompt   = prompt_text.c_str();
     params.translate        = false;
     params.no_context       = true;
     params.no_timestamps    = true;
