@@ -111,8 +111,10 @@ object WhisperBridge {
             Log.e(TAG, "Unable to transcribe: no model loaded.")
             null
         } else {
-            logSpeechCheck(samples)
-            val prompt: ByteArray = words.joinToString(Keys.DICTIONARY_ENTRY_SEPARATOR).toByteArray()
+            // on a clip without speech a prompt makes whisper invent text
+            val usedWords: List<String> = if (hasSpeech(samples)) words else emptyList()
+            val prompt: ByteArray = usedWords.joinToString(Keys.DICTIONARY_ENTRY_SEPARATOR).toByteArray()
+            Log.i(TAG, "Transcribing with ${usedWords.size} of ${words.size} words in the prompt.")
             val startTime: Long = SystemClock.elapsedRealtime()
             val transcriptBytes: ByteArray? = nativeTranscribe(contextPtr, samples, if (language == "auto") null else language, prompt)
             if (transcriptBytes == null) {
@@ -166,17 +168,19 @@ object WhisperBridge {
     }
 
 
-    /* Counts the speech segments in the given samples and logs the result — only call while on whisperDispatcher */
-    private fun logSpeechCheck(samples: FloatArray) {
+    /* Checks the given samples for speech — also false if the check fails or its model isn't loaded; only call while on whisperDispatcher */
+    private fun hasSpeech(samples: FloatArray): Boolean {
+        var segmentCount = 0
         if (vadContextPtr != 0L) {
             val startTime: Long = SystemClock.elapsedRealtime()
-            val segmentCount: Int = nativeCountSpeechSegments(vadContextPtr, samples)
+            segmentCount = nativeCountSpeechSegments(vadContextPtr, samples)
             if (segmentCount >= 0) {
                 Log.i(TAG, "Speech check: $segmentCount segments in ${SystemClock.elapsedRealtime() - startTime} ms.")
             } else {
                 Log.e(TAG, "Speech check failed.")
             }
         }
+        return segmentCount > 0
     }
 
 
