@@ -4,7 +4,7 @@
 
 <!-- One short paragraph: active task, next iteration, anything blocked. Read this first when resuming. -->
 
-Task F: Speech check (formerly Speech gate), re-planned 2026-12-19. Phases P1 (`e79a8d1`, `26a046c`) and P2 (`20b9e0f`) done. Its P3 waits for task F: User dictionary (P4 decides whether Silero stays). Active: F: User dictionary, phases P1 (`3dc7261`, `439ec03`, `9d16175`) and P2 (`8e0f1bf`, `4286faf`, `c203c2f`, `401e400`) done. Next: plan its P3.
+Task F: Speech check (formerly Speech gate), re-planned 2026-12-19. Phases P1 (`e79a8d1`, `26a046c`) and P2 (`20b9e0f`) done. Its P3 waits for task F: User dictionary (P4 decides whether Silero stays). Active: F: User dictionary, phases P1 (`3dc7261`, `439ec03`, `9d16175`) and P2 (`8e0f1bf`, `4286faf`, `c203c2f`, `401e400`) done. P3 planned. Next: its P3.1.
 
 ## Open issues
 
@@ -18,6 +18,9 @@ Task F: Speech check (formerly Speech gate), re-planned 2026-12-19. Phases P1 (`
 - YYYY-MM-DD — <decision>. Why: <reason>. Alternatives considered: <if any>.
 -->
 
+- 2026-12-20 — No panel hint when a word list is only cut, just when it isn't used at all (P3.1, y20k). Why: the list still works, settings explains it, a hint after every dictation would nag. Alternatives considered: warn for both.
+- 2026-12-20 — "Edit" goes into the word list dialog, not into a row of its own (P3.2, y20k). Why: the dialog exists since P1.3; no extra row or icon, nothing to show or hide. Alternatives considered: the "Edit word list" row decided on 2026-12-19.
+- 2026-12-20 — The editor is opened with `ACTION_EDIT`, with `ACTION_VIEW` as fallback (P3.2, y20k). Why: without an editor Chrome and HTML Viewer answer `VIEW` but can't edit, nothing answers `EDIT`; some apps only take `VIEW`. Alternatives considered: `VIEW` only, as decided on 2026-12-19.
 - 2026-12-20 — Word list limit: the finished prompt takes at most 500 bytes UTF-8, checked in settings; dictation counts tokens and drops entries from the bottom (P2, y20k). Why: 600 characters overflow Whisper's 223 tokens with every list measured, and whisper.cpp then drops the first entries, the opposite of what settings says. Alternatives considered: exact count in settings (needs the loaded model or a copy of Whisper's tokenizer); no limit, as FUTO and VoiceInk do.
 - 2026-12-20 — If the speech check fails, dictation runs without the word list (P2.3, y20k). Why: the worst case is a misspelled name, not an invented word. Alternatives considered: use the list anyway.
 - 2026-12-20 — A word list that is too long overall is used up to the limit, not rejected (y20k). Why: one character too many would switch off the whole list. Alternatives considered: reject it, as decided on 2026-12-19; correct the transcript afterwards, which allows large lists but can change correct words.

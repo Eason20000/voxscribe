@@ -80,7 +80,7 @@ that it spells them correctly. Design and evidence:
 |-------|------|-------------|------------|
 | P1    | Dictionary file | Pick and remove a file in settings; Voxscribe checks it and shows the number of entries or the exact fault. Dictation unchanged. | — |
 | P2    | Words reach Whisper | The list goes to Whisper as a prompt when the speech check finds speech; file read fresh for each dictation, a faulty one isn't used, of a list that's too long only the entries that fit. | P1 |
-| P3    | Warning and editing | The panel briefly warns about a faulty file after each dictation; settings gets the "Edit word list" row. | P1, P2 |
+| P3    | Warning and editing | The panel briefly warns about a faulty file after each dictation; the word list dialog in settings gets "Edit". | P1, P2 |
 | P4    | Measure and document | Phone test with y20k's real words: hit rate, timing, "Zwei" on silent clips. Decide whether Silero stays. Dictionary in the README. | P2, P3 |
 
 ### Notes and risks
@@ -89,7 +89,8 @@ that it spells them correctly. Design and evidence:
 - The settings call it "Custom words" / "Word list file" since P1.2; code and plan keep "dictionary".
 - Size limit (measured 2026-12-20, idea file): the finished prompt, separators included, takes at most 500 bytes UTF-8. The 600 characters from P1 overflow Whisper's 223 tokens with every list tried, and whisper.cpp then drops the first entries.
 - P2 runs recorded clips through a throwaway build on the emulator (see the Speech check notes), with `ggml-base-q5_1.bin`.
-- Which editors write back to the file only shows in P3; if hardly any do, drop the row.
+- Which editors write back to the file shows in P3.2; if hardly any do, drop "Edit". Markor 2026.10.0 does, opened by path or from the Files app (tested 2026-12-20).
+- P3.1 needs the throwaway build with recorded clips: with the emulator's silent mic only "Nothing recognized" ever shows.
 - `F: Speech check` P3 (licence, F-Droid recipe) comes after P4 and only if Silero stays; otherwise the model comes out before the release.
 - P2 tests with `dictionary-ct3003.txt` (9 entries, in the speech test files outside the repo) on the German sample, in two parts because of the 30 s cap, and on the English clip. Control words that must stay correct: Home Assistant, Ryzen 9, Apple Silicon, USB-C.
 - P4 needs 5 to 10 words y20k really dictates, ideally with a recording.
@@ -174,6 +175,28 @@ limits: 50 characters per line, 600 overall.
     - Acceptance criteria:
         - Emulator: a list of codes within 500 bytes but above 223 tokens stays within 223 tokens; the log shows how many entries were used.
         - Full list with the test words at the top → the P2.2 words still come out right. If not: stop and report, order or limit needs a decision.
+
+#### Phase P3 — Warning and editing
+
+- [ ] **P3.1 — The panel says when the word list isn't used**
+    - Allowed files:
+        - `app/src/main/java/org/y20k/voxscribe/VoiceInputService.kt`
+        - `app/src/main/res/values/strings.xml`
+    - Acceptance criteria:
+        - Emulator, recorded clips, faulty or deleted list: the text is committed as usual, then the panel briefly shows "Word list not used. See settings."
+        - Comes back after every dictation while the problem lasts, stops after the repair without restarting the keyboard.
+        - No list, a good one or one that is only cut → no hint. Nothing recognized → only "Nothing recognized" (one slot for both).
+        - The hint fits its slot with large font.
+
+- [ ] **P3.2 — The word list can be opened in an editor from settings**
+    - Allowed files:
+        - `app/src/main/java/org/y20k/voxscribe/SettingsFragment.kt`
+        - `app/src/main/res/values/strings.xml`
+    - Acceptance criteria:
+        - Emulator, Markor: "Edit", the first entry of the word list dialog, opens the selected file, also a faulty one; on return the row shows the change, the next dictation uses it.
+        - Two or three more editors (e.g. Editor by billthefarmer, Fossify Notes, Material Files): the log records which ones write back.
+        - Deleted file or read-only access → a message or a read-only editor, no crash. No suitable app → a short message.
+        - (phone) Works with the editor y20k uses.
 
 ---
 
