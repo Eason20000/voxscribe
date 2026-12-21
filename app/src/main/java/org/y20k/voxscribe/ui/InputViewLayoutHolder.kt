@@ -50,7 +50,7 @@ class InputViewLayoutHolder(context: Context) {
     val languageButtonTwo: MaterialButton
     val statusGroup: Group
     val statusText: TextView
-    val noSpeechText: TextView
+    val feedbackText: TextView
     val warningBanner: LinearLayout
     val warningText: TextView
 
@@ -76,7 +76,7 @@ class InputViewLayoutHolder(context: Context) {
         languageButtonTwo = rootView.findViewById(R.id.language_button_two)
         statusGroup = rootView.findViewById(R.id.status_group)
         statusText = rootView.findViewById(R.id.status_text)
-        noSpeechText = rootView.findViewById(R.id.no_speech_text)
+        feedbackText = rootView.findViewById(R.id.feedback_text)
         warningBanner = rootView.findViewById(R.id.warning_banner)
         warningText = rootView.findViewById(R.id.warning_text)
         // low on the screen the Extended-FAB's default elevation animator projects an oversized drop

@@ -56,6 +56,9 @@ import org.y20k.voxscribe.ui.InputViewLayoutHolder
 /* How long the transient "nothing recognized" hint stays on the panel */
 private const val NO_SPEECH_FEEDBACK_MILLIS: Long = 1500L
 
+/* How long the transient "word list not used" hint stays on the panel — longer, there is more to read */
+private const val DICTIONARY_FEEDBACK_MILLIS: Long = 3000L
+
 /* Pause between word deletions while backspace stays held */
 private const val WORD_DELETE_REPEAT_MILLIS: Long = 750L
 
@@ -87,8 +90,8 @@ class VoiceInputService: InputMethodService () {
     /* Counts down the recording cap and stops at zero; cancelled on early release */
     private var countdownJob: Job? = null
 
-    /* Auto-hides the transient "nothing recognized" hint after a short delay; cancelled when a new recording starts */
-    private var noSpeechJob: Job? = null
+    /* Auto-hides the transient hint after a short delay; cancelled when a new recording starts */
+    private var feedbackJob: Job? = null
 
     /* The in-flight transcription coroutine; cancelled when the user leaves the input view so it can't commit into another field */
     private var transcriptionJob: Job? = null
@@ -207,7 +210,7 @@ class VoiceInputService: InputMethodService () {
         stopWordDelete()
         hidePunctuationRow()
         resetCursorSwipe()
-        hideNoSpeechFeedback()
+        hideFeedback()
     }
 
 
@@ -422,8 +425,8 @@ class VoiceInputService: InputMethodService () {
     /* Starts push-to-talk capture, shows the recording indicator, and starts the cap countdown */
     private fun startRecording() {
         if (RecorderHelper.start()) {
-            // clear any lingering "nothing recognized" hint before the recording indicator reclaims the same slot
-            hideNoSpeechFeedback()
+            // clear any lingering hint before the recording indicator reclaims the same slot
+            hideFeedback()
             showRecordingState(true)
             startCountdown()
         }
@@ -453,6 +456,8 @@ class VoiceInputService: InputMethodService () {
         showBusyState(true)
         // set when inference ran but produced no usable text — the hint is shown once the busy state clears
         var recognizedNothing = false
+        // set when text was committed although the selected word list could not be used — same slot, same timing
+        var dictionaryUnused = false
         try {
             // loads lazily on first use, reuses the resident model, reloads if the picked model changed;
             // false means the model is no longer usable — handled in the else branch below
@@ -464,6 +469,7 @@ class VoiceInputService: InputMethodService () {
                 if (transcript != null) {
                     Log.i(TAG, "Transcript: $transcript")
                     recognizedNothing = !commitTranscript(transcript)
+                    dictionaryUnused = !recognizedNothing && isDictionaryFaulty(dictionary)
                 }
             } else {
                 // the model became unusable since the panel last checked (e.g. the file vanished) — warn and drop the
@@ -475,7 +481,17 @@ class VoiceInputService: InputMethodService () {
             showBusyState(false)
         }
         // showBusyState(false) clears the shared indicator slot, so surface the hint only afterwards
-        if (recognizedNothing) showNoSpeechFeedback()
+        if (recognizedNothing) {
+            showFeedback(R.string.input_view_no_speech, NO_SPEECH_FEEDBACK_MILLIS)
+        } else if (dictionaryUnused) {
+            showFeedback(R.string.input_view_dictionary_unused, DICTIONARY_FEEDBACK_MILLIS)
+        }
+    }
+
+
+    /* Tells whether a word list is selected but can't be used — one that is only cut still counts as used */
+    private fun isDictionaryFaulty(dictionary: DictionaryHelper.Dictionary): Boolean {
+        return dictionary.state != DictionaryHelper.DictionaryState.VALID && dictionary.state != DictionaryHelper.DictionaryState.NOT_SELECTED
     }
 
 
@@ -608,25 +624,26 @@ class VoiceInputService: InputMethodService () {
     }
 
 
-    /* Briefly shows the centered "nothing recognized" hint, then auto-hides it */
-    private fun showNoSpeechFeedback() {
+    /* Briefly shows a centered hint after a dictation, then auto-hides it */
+    private fun showFeedback(textResource: Int, durationMillis: Long) {
         withPanel {
-            noSpeechJob?.cancel()
-            layoutHolder.noSpeechText.visibility = View.VISIBLE
-            noSpeechJob = serviceScope.launch {
-                delay(NO_SPEECH_FEEDBACK_MILLIS)
-                layoutHolder.noSpeechText.visibility = View.GONE
-                noSpeechJob = null
+            feedbackJob?.cancel()
+            layoutHolder.feedbackText.setText(textResource)
+            layoutHolder.feedbackText.visibility = View.VISIBLE
+            feedbackJob = serviceScope.launch {
+                delay(durationMillis)
+                layoutHolder.feedbackText.visibility = View.GONE
+                feedbackJob = null
             }
         }
     }
 
 
-    /* Hides the "nothing recognized" hint and cancels its pending auto-hide */
-    private fun hideNoSpeechFeedback() {
-        noSpeechJob?.cancel()
-        noSpeechJob = null
-        withPanel { layoutHolder.noSpeechText.visibility = View.GONE }
+    /* Hides the transient hint and cancels its pending auto-hide */
+    private fun hideFeedback() {
+        feedbackJob?.cancel()
+        feedbackJob = null
+        withPanel { layoutHolder.feedbackText.visibility = View.GONE }
     }
 
 

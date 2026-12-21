@@ -192,20 +192,24 @@
         app:layout_constraintTop_toTopOf="@+id/status_spinner"
         tools:text="30" />
 
-    <!-- transient "nothing recognized" hint (P7.3): centered in the countdown band, shown briefly after an empty transcript -->
+    <!-- transient hint after a dictation (nothing recognized, word list not used): centered in the countdown band;
+         fills the free space between the buttons, a text too long for it shrinks and wraps instead of covering them -->
     <TextView
-        android:id="@+id/no_speech_text"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
+        android:id="@+id/feedback_text"
+        android:layout_width="0dp"
+        android:layout_height="0dp"
+        android:autoSizeMaxTextSize="12sp"
+        android:autoSizeMinTextSize="8dp"
+        android:autoSizeTextType="uniform"
         android:gravity="center"
         android:text="@string/input_view_no_speech"
         android:textAppearance="@style/TextAppearance.Material3.BodySmall"
         android:textColor="?attr/colorOnSurface"
         android:visibility="gone"
-        app:layout_constraintBottom_toBottomOf="@+id/status_spinner"
-        app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toTopOf="@+id/status_spinner"
+        app:layout_constraintBottom_toTopOf="@+id/record_button"
+        app:layout_constraintEnd_toStartOf="@+id/keyboard_button"
+        app:layout_constraintStart_toEndOf="@+id/settings_button"
+        app:layout_constraintTop_toBottomOf="@+id/language_switcher"
         tools:visibility="gone" />
 
     <!--
