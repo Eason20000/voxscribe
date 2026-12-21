@@ -65,8 +65,11 @@
         <item quantity="other">Too long. Only the first %1$d entries fit.</item>
     </plurals>
     <!-- settings: dialog with the actions for the selected word list file -->
+    <string name="dictionary_dialog_edit">Edit</string>
     <string name="dictionary_dialog_choose_file">Choose another file</string>
     <string name="dictionary_dialog_remove">Remove</string>
+    <!-- toast: shown when no installed app can edit the word list file -->
+    <string name="toast_dictionary_no_editor">No text editor found. Consider installing one.</string>
     <!-- settings: reasons why a word list file can't be used (shown in the settings row, or as a toast for a file just picked) -->
     <string name="dictionary_fault_unreadable">The word list can\'t be opened. It may have been moved or deleted.</string>
     <string name="dictionary_fault_not_text">The word list isn\'t a UTF-8 text file.</string>

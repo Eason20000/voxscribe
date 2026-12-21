@@ -457,13 +457,21 @@ class SettingsFragment: PreferenceFragmentCompat () {
             .show()
     }
 
-    /* Shows a dialog that offers to replace or remove the selected dictionary */
+    /* Shows a dialog that offers to edit, replace or remove the selected dictionary */
     private fun showDictionaryDialog() {
-        val actions: Array<String> = arrayOf(getString(R.string.dictionary_dialog_choose_file), getString(R.string.dictionary_dialog_remove))
+        val actions: Array<String> = arrayOf(
+            getString(R.string.dictionary_dialog_edit),
+            getString(R.string.dictionary_dialog_choose_file),
+            getString(R.string.dictionary_dialog_remove)
+        )
         MaterialAlertDialogBuilder(requireContext())
             .setTitle(R.string.pref_dictionary_file_title)
             .setItems(actions) { _, index ->
-                if (index == 0) dictionaryPickerLauncher.launch(arrayOf("*/*")) else removeDictionary()
+                when (index) {
+                    0 -> editDictionary()
+                    1 -> dictionaryPickerLauncher.launch(arrayOf("*/*"))
+                    else -> removeDictionary()
+                }
             }
             .setNegativeButton(R.string.dialog_button_close, null)
             .show()
@@ -513,6 +521,32 @@ class SettingsFragment: PreferenceFragmentCompat () {
         val displayName = queryDisplayName(uri) ?: uri.lastPathSegment.orEmpty()
         PreferencesHelper.saveDictionary(uri.toString(), displayName)
         updateDictionarySummary()
+    }
+
+    /* Opens the selected dictionary file in a text editor, also a faulty one — onResume picks up the changes */
+    private fun editDictionary() {
+        val context = requireContext().applicationContext
+        viewLifecycleOwner.lifecycleScope.launch {
+            val dictionary: DictionaryHelper.Dictionary = withContext(Dispatchers.IO) { DictionaryHelper.readDictionary(context) }
+            if (dictionary.state == DictionaryHelper.DictionaryState.UNREADABLE) {
+                applyDictionaryState(dictionary)
+                Toast.makeText(context, getDictionaryFaultMessage(dictionary), Toast.LENGTH_LONG).show()
+            } else if (!openInEditor(Uri.parse(PreferencesHelper.loadDictionaryUri()))) {
+                Toast.makeText(context, R.string.toast_dictionary_no_editor, Toast.LENGTH_LONG).show()
+            }
+        }
+    }
+
+    /* Hands a picked text file to a text editor, returns whether one took it */
+    private fun openInEditor(uri: Uri): Boolean {
+        // passing on write access that was never granted would throw a SecurityException
+        val writeAccess: Boolean = requireContext().contentResolver.persistedUriPermissions.any { it.uri == uri && it.isWritePermission }
+        // no fallback to VIEW: it also reaches apps that only show the file or import a copy
+        val intent = Intent(Intent.ACTION_EDIT).apply {
+            setDataAndType(uri, "text/plain")
+            addFlags(if (writeAccess) READ_WRITE_FLAGS else Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        }
+        return runCatching { startActivity(intent) }.isSuccess
     }
 
     /* Forgets the selected dictionary and releases the access to its file — the file itself stays untouched */
