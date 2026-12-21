@@ -4,13 +4,14 @@
 
 <!-- One short paragraph: active task, next iteration, anything blocked. Read this first when resuming. -->
 
-Task F: Speech check (formerly Speech gate), re-planned 2026-12-19. Phases P1 (`e79a8d1`, `26a046c`) and P2 (`20b9e0f`) done. Its P3 waits for task F: User dictionary (P4 decides whether Silero stays). Active: F: User dictionary, phases P1 (`3dc7261`, `439ec03`, `9d16175`) and P2 (`8e0f1bf`, `4286faf`, `c203c2f`, `401e400`) done. P3 planned. Next: its P3.1.
+Task F: Speech check (formerly Speech gate), re-planned 2026-12-19. Phases P1 (`e79a8d1`, `26a046c`) and P2 (`20b9e0f`) done. Its P3 waits for task F: User dictionary (P4 decides whether Silero stays). Active: F: User dictionary, phases P1 (`3dc7261`, `439ec03`, `9d16175`) and P2 (`8e0f1bf`, `4286faf`, `c203c2f`, `401e400`) done. P3: P3.1 (`e0ff6ba`) done. Next: its P3.2.
 
 ## Open issues
 
 <!-- Things noticed but out of scope, blockers, questions for future you. -->
 
 - Speech check time on the phone not measured (~5 s and ~30 s clips) — for the dictionary task, where the check starts to matter.
+- On a 320 dp wide screen at 200 % font size the mic button gets so wide that the space and backspace keys are partly cut off (seen in P3.1, older than it).
 
 ## Decisions
 
@@ -42,6 +43,16 @@ Newest first.
     - `path/to/file`
 - Notes: decisions made, issues encountered, things to watch next time.
 -->
+
+### 2026-12-21 — P3.1 (User dictionary) — The panel says when the word list isn't used
+- Outcome: done (`e0ff6ba`)
+- Files changed:
+    - `app/src/main/java/org/y20k/voxscribe/VoiceInputService.kt`
+    - `app/src/main/java/org/y20k/voxscribe/ui/InputViewLayoutHolder.kt`
+    - `app/src/main/res/layout/input_view.xml`
+    - `app/src/main/res/values/strings.xml`
+- Notes: `showFeedback` serves both hints in one slot; the new one stays 3 s ("Nothing recognized" 1.5 s) and only shows if text was committed. Layout and holder were added to the allowed files (y20k): with automatic language detection the hint ran into the settings and keyboard icons at 200 % font size. It now fills the space between the buttons and shrinks to fit; the minimum size is in dp, in sp it grows with the font and cut off a long text. View renamed `noSpeechText` → `feedbackText`. Emulator, `ggml-base-q5_1.bin`, recorded clips through a throwaway build: line too long (twice), deleted file → text committed, hint, gone after 3 s; repaired without restarting the keyboard, cut list (29 of 49), good list, no list → no hint; silent clip with a faulty list → only "Nothing recognized"; mic pressed after a hinted dictation → countdown only. Layout: English, German and an 81-character French text at 100 % and 200 %, with and without the language switcher; 320 dp at 200 %, landscape → all fit. Real build: dictation with the silent mic, crash buffer empty. Restored: Gboard default, debug IME disabled, prefs identical, model and clips removed. Not tested: phone, release build.
+- Brief: a faulty word list is reported in settings and, after each dictation, on the panel.
 
 ### 2026-12-20 — Phase P2 (User dictionary) complete
 - Outcome: done

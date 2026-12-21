@@ -178,7 +178,7 @@ limits: 50 characters per line, 600 overall.
 
 #### Phase P3 — Warning and editing
 
-- [ ] **P3.1 — The panel says when the word list isn't used**
+- [x] **P3.1 — The panel says when the word list isn't used**
     - Allowed files:
         - `app/src/main/java/org/y20k/voxscribe/VoiceInputService.kt`
         - `app/src/main/res/values/strings.xml`
