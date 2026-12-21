@@ -251,16 +251,25 @@ syntax if replacements come.
   ("line 12 is too long", "file not found"). No permanent banner.
 - **Reading:** fresh for every dictation, off the main thread. No cache.
 - **Switch:** none. Picking a file turns the dictionary on, removing it off.
-- **Edit** (y20k, 2026-12-20): first entry of the word list dialog in settings.
-  `ACTION_EDIT`, then `ACTION_VIEW` as fallback, with the file's URI and read +
-  write grant; message if no app handles it. Not `ACTION_SEND`: that hands over a
-  copy. The pick therefore asks for write access too; Voxscribe never writes
-  itself. Manifests checked 2026-12-19: Markor and billthefarmer's Editor take
-  `VIEW` and `EDIT`, Fossify Notes and Material Files only `VIEW`, Quillpad neither.
+- **Edit** (y20k, 2026-12-21): first entry of the word list dialog in settings.
+  `ACTION_EDIT` only, with the file's URI and read + write grant; message if no
+  app handles it. Not `ACTION_VIEW`: it also reaches apps that only show the file
+  (Chrome, HTML Viewer) or import a copy (Fossify Notes). Not `ACTION_SEND`: that
+  hands over a copy. The pick therefore asks for write access too; Voxscribe never
+  writes itself. Markor and billthefarmer's Editor take `EDIT` and write back,
+  Material Files writes back but only takes `VIEW`, Quillpad takes neither.
 - **Prompt:** comma-separated list; the speech check picks it (round 3).
 
 ## To measure
 
-- Which editors write back to the original file: Markor does (2026-12-20); Editor, one or two others.
+- On the phone: "Edit" with y20k's editor.
 - "Zwei" on silent clips again with y20k's real list → does the Silero model stay?
 - On the phone: recognition with the list, the speech check's time.
+
+## Later: edit the list inside Voxscribe (2026-12-21, not planned)
+
+A text field with the whole list and "Save", the same for every user; it could
+also create a new list, which today takes a text file made elsewhere. Reverses
+"Voxscribe never writes itself": a failed save must not damage the file, a file
+changed elsewhere in the meantime must not be overwritten unseen, and a list with
+read-only access can't be edited.

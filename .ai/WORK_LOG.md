@@ -4,7 +4,7 @@
 
 <!-- One short paragraph: active task, next iteration, anything blocked. Read this first when resuming. -->
 
-Task F: Speech check (formerly Speech gate), re-planned 2026-12-19. Phases P1 (`e79a8d1`, `26a046c`) and P2 (`20b9e0f`) done. Its P3 waits for task F: User dictionary (P4 decides whether Silero stays). Active: F: User dictionary, phases P1 (`3dc7261`, `439ec03`, `9d16175`) and P2 (`8e0f1bf`, `4286faf`, `c203c2f`, `401e400`) done. P3: P3.1 (`e0ff6ba`) done. Next: its P3.2.
+Task F: Speech check (formerly Speech gate), re-planned 2026-12-19. Phases P1 (`e79a8d1`, `26a046c`) and P2 (`20b9e0f`) done. Its P3 waits for task F: User dictionary (P4 decides whether Silero stays). Active: F: User dictionary, phases P1 (`3dc7261`, `439ec03`, `9d16175`) and P2 (`8e0f1bf`, `4286faf`, `c203c2f`, `401e400`) done. P3 (`e0ff6ba`, `3046b43`) done. Next: plan its P4 — needs 5 to 10 words y20k really dictates, ideally with a recording.
 
 ## Open issues
 
@@ -12,6 +12,7 @@ Task F: Speech check (formerly Speech gate), re-planned 2026-12-19. Phases P1 (`
 
 - Speech check time on the phone not measured (~5 s and ~30 s clips) — for the dictionary task, where the check starts to matter.
 - On a 320 dp wide screen at 200 % font size the mic button gets so wide that the space and backspace keys are partly cut off (seen in P3.1, older than it).
+- "Edit" not checked on the phone with y20k's editor (P3.2) — together with P4's phone tests.
 
 ## Decisions
 
@@ -19,6 +20,7 @@ Task F: Speech check (formerly Speech gate), re-planned 2026-12-19. Phases P1 (`
 - YYYY-MM-DD — <decision>. Why: <reason>. Alternatives considered: <if any>.
 -->
 
+- 2026-12-21 — "Edit" uses `ACTION_EDIT` only, without the `ACTION_VIEW` fallback (P3.2, y20k). Why: `VIEW` also reaches apps that only show the file (Chrome, HTML Viewer) or import a copy (Fossify Notes) — the edit is lost without a word; its only gain was Material Files. Alternatives considered: the fallback decided on 2026-12-20; no "Edit" at all; editing inside Voxscribe (idea file, later).
 - 2026-12-20 — No panel hint when a word list is only cut, just when it isn't used at all (P3.1, y20k). Why: the list still works, settings explains it, a hint after every dictation would nag. Alternatives considered: warn for both.
 - 2026-12-20 — "Edit" goes into the word list dialog, not into a row of its own (P3.2, y20k). Why: the dialog exists since P1.3; no extra row or icon, nothing to show or hide. Alternatives considered: the "Edit word list" row decided on 2026-12-19.
 - 2026-12-20 — The editor is opened with `ACTION_EDIT`, with `ACTION_VIEW` as fallback (P3.2, y20k). Why: without an editor Chrome and HTML Viewer answer `VIEW` but can't edit, nothing answers `EDIT`; some apps only take `VIEW`. Alternatives considered: `VIEW` only, as decided on 2026-12-19.
@@ -43,6 +45,19 @@ Newest first.
     - `path/to/file`
 - Notes: decisions made, issues encountered, things to watch next time.
 -->
+
+### 2026-12-21 — Phase P3 (User dictionary) complete
+- Outcome: done
+- Summary: the panel says when the word list isn't used, and "Edit" in the word list dialog opens the list in a text editor.
+- Open issues carried forward: phone and release build not tested, "Edit" with y20k's editor included → P4.
+
+### 2026-12-21 — P3.2 (User dictionary) — The word list can be opened in an editor from settings
+- Outcome: done (`3046b43`)
+- Files changed:
+    - `app/src/main/java/org/y20k/voxscribe/SettingsFragment.kt`
+    - `app/src/main/res/values/strings.xml`
+- Notes: `editDictionary` reads the file first: gone → its fault message and the row follows, otherwise `ACTION_EDIT` as `text/plain`. Write access is passed on only if Voxscribe holds it, otherwise `startActivity` throws. The final version (`EDIT` only, new message for "no editor") was built but not run again (y20k); everything below was tested with the `VIEW` fallback still in. Emulator, one editor at a time: Markor 2026.10.0 (`EDIT`) → writes back on leaving; Editor 1.98 (`EDIT`) → writes back with Save; Material Files 1.7.5 (`VIEW`) → writes back with Save; Fossify Notes 1.7.0 (`VIEW`) → imports a copy, the list stays unchanged. Markor and Editor ask for storage permission first; without it Editor shows an empty "Untitled.txt". Markor: faulty list opened and repaired, row follows; two words added, recorded clip through a throwaway build → "ZikB2MQTT" becomes "Zigbee2MQTT". Read-only access (throwaway build) → Material Files reports the error on saving, file unchanged. No app at all → message. A file deleted and created again counts as a new one and must be picked again. A short list without "Claude" in it turned "Claude" into "Clawed" → P4. Crash buffer empty. Restored: Gboard default, debug IME disabled, prefs identical, editors, model and clips removed. Not tested: phone, release build.
+- Brief: "Edit" hands the word list to a text editor (`ACTION_EDIT`); Voxscribe itself never writes the file.
 
 ### 2026-12-21 — P3.1 (User dictionary) — The panel says when the word list isn't used
 - Outcome: done (`e0ff6ba`)
