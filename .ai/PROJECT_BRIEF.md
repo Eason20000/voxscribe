@@ -65,6 +65,7 @@ committed to the focused text field. The only regular UI is a settings screen
 - `TranscriptProcessor` is the V2 seam: pass-through in V1, sits between
   "transcript produced" and `commitText` — the only place post-processing or
   translation may later hook in.
+- Logs never carry dictated text, word list entries or file paths, only counts, timings and states.
 
 ## Key files
 
