@@ -71,7 +71,7 @@ object ModelHelper {
                 context.contentResolver.openFileDescriptor(Uri.parse(uriString), "r")
             } catch (exception: Exception) {
                 // moved/deleted file (FileNotFoundException), revoked grant (SecurityException), or other I/O error
-                Log.w(TAG, "Unable to open the model file. ${exception.localizedMessage}")
+                Log.w(TAG, "Unable to open the model file (${exception.javaClass.simpleName}).")
                 null
             }
         }

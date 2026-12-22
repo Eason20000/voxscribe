@@ -467,7 +467,6 @@ class VoiceInputService: InputMethodService () {
                 // null (auto mode) enables whisper's auto-detection; otherwise the active favourite ISO code
                 val transcript: String? = WhisperBridge.transcribe(samples, resolveTranscriptionLanguage(), dictionary.entries)
                 if (transcript != null) {
-                    Log.i(TAG, "Transcript: $transcript")
                     recognizedNothing = !commitTranscript(transcript)
                     dictionaryUnused = !recognizedNothing && isDictionaryFaulty(dictionary)
                 }
