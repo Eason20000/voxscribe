@@ -1,13 +1,26 @@
-*.iml
-.gradle
-/local.properties
-/.idea/
-.DS_Store
-/build
-/app/release
-/captures
-.externalNativeBuild
-.cxx
-local.properties
+# Gradle and Kotlin
+.gradle/
 .kotlin/
+build/
+local.properties
+
+# Android Studio
+*.iml
+.idea/
+captures/
+.externalNativeBuild/
+.cxx/
+
+# Release builds and signing keys
+/app/release/
+*.apk
+*.aab
+*.jks
+*.keystore
+
+# macOS
+.DS_Store
+
+# Claude Code
 .claude/
+.ai/audits/
