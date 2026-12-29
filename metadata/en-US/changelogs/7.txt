@@ -1,0 +1,8 @@
+v1.0.6 - Boing Boom Tschak
+2026-12-29
+
+- new transcription engine: Whisper on the Qualcomm Hexagon NPU (Turbo fp16 / Small w8a16 variants), selectable in settings — validated on Snapdragon 8 Elite
+- install your own precompiled-QNN-ONNX model package (AI Hub v0.60.0 layout) for the NPU engine; the warning banner and its action now follow the engine selection
+- upstream: user dictionary (custom words) passed to Whisper as a prompt
+- upstream: speech check with a bundled Silero VAD model
+- upstream: whisper.cpp v1.9.6; dictated text kept out of the system log
