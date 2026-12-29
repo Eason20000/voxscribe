@@ -25,7 +25,7 @@
         android:orientation="vertical"
         app:layout_behavior="@string/appbar_scrolling_view_behavior">
 
-        <!-- warning banner: shown only when no usable Whisper model is selected (toggled in SettingsFragment) -->
+        <!-- warning banner: shown when the active engine's model is unusable — missing CPU model file or missing NPU package (toggled in SettingsFragment) -->
         <LinearLayout
             android:id="@+id/model_warning_banner"
             android:layout_width="match_parent"

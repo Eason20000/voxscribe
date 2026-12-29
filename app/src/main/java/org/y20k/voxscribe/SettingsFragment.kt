@@ -36,6 +36,7 @@ import androidx.preference.Preference
 import androidx.preference.PreferenceCategory
 import androidx.preference.PreferenceFragmentCompat
 import androidx.preference.SwitchPreferenceCompat
+import com.google.android.material.button.MaterialButton
 import com.google.android.material.color.DynamicColors
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import kotlinx.coroutines.Dispatchers
@@ -70,6 +71,7 @@ class SettingsFragment: PreferenceFragmentCompat () {
     /* The warning banner (hosted in the activity layout) shown when no usable model is selected */
     private var warningBanner: View? = null
     private var warningText: TextView? = null
+    private var warningButton: MaterialButton? = null
 
     /* Launches the Storage Access Framework picker for the Whisper model file */
     private val modelPickerLauncher: ActivityResultLauncher<Array<String>> =
@@ -248,8 +250,9 @@ class SettingsFragment: PreferenceFragmentCompat () {
                 modelFilePreference.isVisible = !npuOn
                 findPreference<ListPreference>(Keys.PREF_NPU_VARIANT)?.isVisible = npuOn
                 npuModelPreference.isVisible = npuOn
-                // re-evaluate the warning banner — switching engines changes which model gates it
-                refreshModelState()
+                // re-evaluate the warning banner — switching engines changes which model gates it;
+                // the just-chosen engine is passed explicitly, the listener runs before the new value is persisted
+                refreshModelState(npuOn)
                 true
             }
         }
@@ -422,8 +425,14 @@ class SettingsFragment: PreferenceFragmentCompat () {
         val activity = requireActivity()
         warningBanner = activity.findViewById(R.id.model_warning_banner)
         warningText = activity.findViewById(R.id.model_warning_text)
-        activity.findViewById<View>(R.id.model_warning_button).setOnClickListener {
-            modelPickerLauncher.launch(arrayOf("*/*"))
+        warningButton = activity.findViewById(R.id.model_warning_button)
+        // the banner's action follows the active engine: install the NPU package or pick a CPU model file
+        warningButton?.setOnClickListener {
+            if (NpuBridge.available && PreferencesHelper.loadNpuEngineEnabled()) {
+                npuTreePickerLauncher.launch(null)
+            } else {
+                modelPickerLauncher.launch(arrayOf("*/*"))
+            }
         }
     }
 
@@ -431,6 +440,7 @@ class SettingsFragment: PreferenceFragmentCompat () {
     override fun onDestroyView() {
         warningBanner = null
         warningText = null
+        warningButton = null
         super.onDestroyView()
     }
 
@@ -441,12 +451,14 @@ class SettingsFragment: PreferenceFragmentCompat () {
         refreshDictionaryState()
     }
 
-    /* Checks the stored model off the main thread and updates the warning banner with the result */
-    private fun refreshModelState() {
+    /* Checks the stored model off the main thread and updates the warning banner with the result.
+       npuEngineEnabled defaults to the persisted engine setting; the engine picker passes the
+       just-chosen value explicitly, because its change listener runs before that value is persisted */
+    private fun refreshModelState(npuEngineEnabled: Boolean = PreferencesHelper.loadNpuEngineEnabled() && NpuBridge.available) {
         val context = requireContext().applicationContext
         viewLifecycleOwner.lifecycleScope.launch {
             // with the NPU engine selected the CPU model file is irrelevant — gate on the installed package instead
-            val state: ModelHelper.ModelState = if (PreferencesHelper.loadNpuEngineEnabled() && NpuBridge.available) {
+            val state: ModelHelper.ModelState = if (npuEngineEnabled) {
                 if (NpuModelHelper.installState(context) == NpuModelHelper.InstallState.INSTALLED) {
                     ModelHelper.ModelState.VALID
                 } else {
@@ -455,13 +467,16 @@ class SettingsFragment: PreferenceFragmentCompat () {
             } else {
                 withContext(Dispatchers.IO) { ModelHelper.checkModel(context) }
             }
-            applyModelState(state)
+            applyModelState(state, npuEngineEnabled)
         }
     }
 
-    /* Shows or hides the warning banner and sets a message matching the model's problem */
-    private fun applyModelState(state: ModelHelper.ModelState) {
-        val message: Int? = when (state) {
+    /* Shows or hides the warning banner and sets a message matching the model's problem;
+       with the NPU engine selected, the missing-package case gets its own message and button */
+    private fun applyModelState(state: ModelHelper.ModelState, npuEngineEnabled: Boolean) {
+        val message: Int? = if (npuEngineEnabled && state == ModelHelper.ModelState.NOT_SELECTED) {
+            R.string.banner_npu_package_missing
+        } else when (state) {
             ModelHelper.ModelState.VALID -> null
             ModelHelper.ModelState.NOT_SELECTED -> R.string.banner_model_missing
             ModelHelper.ModelState.UNREADABLE -> R.string.banner_model_unreadable
@@ -469,6 +484,7 @@ class SettingsFragment: PreferenceFragmentCompat () {
         }
         warningBanner?.visibility = if (message != null) View.VISIBLE else View.GONE
         if (message != null) warningText?.setText(message)
+        warningButton?.setText(if (npuEngineEnabled) R.string.banner_npu_install_button else R.string.banner_model_choose_button)
         // keep the model-file summary honest on re-entry: a stored-but-unusable model (e.g. its file was deleted) must not keep showing its name
         when (state) {
             ModelHelper.ModelState.UNREADABLE, ModelHelper.ModelState.INVALID_FORMAT ->

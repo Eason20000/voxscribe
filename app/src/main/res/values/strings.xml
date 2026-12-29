@@ -40,6 +40,8 @@
     <string name="banner_model_unreadable">Your Whisper model can\'t be opened. It may have been moved or deleted.</string>
     <string name="banner_model_invalid">The selected file isn\'t a valid Whisper model.</string>
     <string name="banner_model_choose_button">Choose file</string>
+    <string name="banner_npu_package_missing">No NPU model package installed.</string>
+    <string name="banner_npu_install_button">Install package</string>
     <!-- toast: shown when a picked file is not a valid Whisper model -->
     <string name="toast_model_invalid">That file isn\'t a valid Whisper model.</string>
     <string name="pref_model_info_title">Model download guidance</string>
