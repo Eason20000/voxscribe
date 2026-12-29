@@ -254,6 +254,8 @@ class SettingsFragment: PreferenceFragmentCompat () {
                 // the variant row only applies while the NPU engine is selected
                 findPreference<ListPreference>(Keys.PREF_NPU_VARIANT)?.isVisible =
                     NpuBridge.available && newValue == Keys.STATE_NPU_ENGINE_NPU
+                // re-evaluate the warning banner — switching engines changes which model gates it
+                refreshModelState()
                 true
             }
         }
@@ -577,6 +579,8 @@ class SettingsFragment: PreferenceFragmentCompat () {
                 Toast.LENGTH_LONG
             ).show()
             updateNpuModelSummary()
+            // the banner gates on the installed package while the NPU engine is selected — re-check it now
+            refreshModelState()
         }
     }
 
