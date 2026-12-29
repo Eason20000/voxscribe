@@ -130,7 +130,7 @@
     <string name="pref_npu_variant_small">Small (w8a16, ~324 MB)</string>
     <string name="pref_npu_variant_turbo">Turbo (fp16, ~2.1 GB)</string>
     <string name="pref_npu_model_title">Install NPU model package</string>
-    <string name="pref_npu_model_summary_installed">NPU model package installed</string>
+    <string name="pref_npu_model_summary_installed">NPU model package installed — make sure the selected variant matches</string>
     <string name="pref_npu_model_summary_missing">No NPU model package installed — pick the folder of a precompiled-QNN-ONNX package</string>
     <string name="toast_npu_model_installed">NPU model package installed</string>
     <string name="toast_npu_model_incomplete">Not a complete NPU model package — the folder needs encoder/decoder .onnx and _qairt_context.bin files</string>

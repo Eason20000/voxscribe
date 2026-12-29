@@ -227,11 +227,40 @@ class SettingsFragment: PreferenceFragmentCompat () {
         }
         screen.addPreference(modelCategory)
 
-        // model file picker: launches SAF, persists the read grant, stores URI + display name
+        // whether the NPU engine is the active one right now — decides which engine-specific rows show
+        val npuActive: Boolean = NpuBridge.available && PreferencesHelper.loadNpuEngineEnabled()
+
+        // transcription engine picker (the main toggle, kept first): CPU (whisper.cpp) or the Qualcomm
+        // Hexagon NPU. The summary provider shows the current choice so the active engine is visible at
+        // a glance; the whole row only shows where the engine library is available on this architecture
+        val engineSelection: ListPreference = ListPreference(context).apply {
+            title = getString(R.string.pref_engine_title)
+            setIcon(R.drawable.ic_smartphone_24dp)
+            key = Keys.PREF_NPU_ENGINE
+            entries = arrayOf(getString(R.string.pref_engine_cpu), getString(R.string.pref_engine_npu))
+            entryValues = arrayOf(Keys.STATE_NPU_ENGINE_CPU, Keys.STATE_NPU_ENGINE_NPU)
+            setDefaultValue(Keys.DEFAULT_NPU_ENGINE)
+            summaryProvider = ListPreference.SimpleSummaryProvider.getInstance()
+            isVisible = NpuBridge.available
+            setOnPreferenceChangeListener { _, newValue ->
+                val npuOn: Boolean = NpuBridge.available && newValue == Keys.STATE_NPU_ENGINE_NPU
+                // show only the rows belonging to the engine just selected
+                modelFilePreference.isVisible = !npuOn
+                findPreference<ListPreference>(Keys.PREF_NPU_VARIANT)?.isVisible = npuOn
+                npuModelPreference.isVisible = npuOn
+                // re-evaluate the warning banner — switching engines changes which model gates it
+                refreshModelState()
+                true
+            }
+        }
+        modelCategory.addPreference(engineSelection)
+
+        // CPU model file picker (only relevant while the CPU engine is active): launches SAF, persists the read grant
         modelFilePreference = Preference(context).apply {
             title = getString(R.string.pref_model_file_title)
             setIcon(R.drawable.ic_file_24)
             isPersistent = false
+            isVisible = !npuActive
             setOnPreferenceClickListener {
                 modelPickerLauncher.launch(arrayOf("*/*"))
                 true
@@ -240,28 +269,7 @@ class SettingsFragment: PreferenceFragmentCompat () {
         modelCategory.addPreference(modelFilePreference)
         updateModelSummary()
 
-        // transcription engine picker: CPU (whisper.cpp) or the Qualcomm Hexagon NPU — the NPU option
-        // only shows where the engine library is available on this architecture
-        val engineSelection: ListPreference = ListPreference(context).apply {
-            title = getString(R.string.pref_engine_title)
-            setIcon(R.drawable.ic_smartphone_24dp)
-            key = Keys.PREF_NPU_ENGINE
-            entries = arrayOf(getString(R.string.pref_engine_cpu), getString(R.string.pref_engine_npu))
-            entryValues = arrayOf(Keys.STATE_NPU_ENGINE_CPU, Keys.STATE_NPU_ENGINE_NPU)
-            setDefaultValue(Keys.DEFAULT_NPU_ENGINE)
-            isVisible = NpuBridge.available
-            setOnPreferenceChangeListener { _, newValue ->
-                // the variant row only applies while the NPU engine is selected
-                findPreference<ListPreference>(Keys.PREF_NPU_VARIANT)?.isVisible =
-                    NpuBridge.available && newValue == Keys.STATE_NPU_ENGINE_NPU
-                // re-evaluate the warning banner — switching engines changes which model gates it
-                refreshModelState()
-                true
-            }
-        }
-        modelCategory.addPreference(engineSelection)
-
-        // NPU model variant: small (w8a16) or turbo (fp16) — must match the installed package
+        // NPU model variant (only relevant while the NPU engine is active): small (w8a16) or turbo (fp16)
         val npuVariant: ListPreference = ListPreference(context).apply {
             title = getString(R.string.pref_npu_variant_title)
             setIcon(R.drawable.ic_smartphone_24dp)
@@ -269,17 +277,18 @@ class SettingsFragment: PreferenceFragmentCompat () {
             entries = arrayOf(getString(R.string.pref_npu_variant_small), getString(R.string.pref_npu_variant_turbo))
             entryValues = arrayOf(Keys.NPU_VARIANT_SMALL, Keys.NPU_VARIANT_TURBO)
             setDefaultValue(Keys.DEFAULT_NPU_VARIANT)
-            isVisible = NpuBridge.available && PreferencesHelper.loadNpuEngineEnabled()
+            isVisible = npuActive
             summaryProvider = ListPreference.SimpleSummaryProvider.getInstance()
         }
         modelCategory.addPreference(npuVariant)
 
-        // NPU model package installer: picks the package folder and copies its four files into the app dir
+        // NPU model package installer (only relevant while the NPU engine is active): picks the package
+        // folder and copies its four files into the app dir
         npuModelPreference = Preference(context).apply {
             title = getString(R.string.pref_npu_model_title)
             setIcon(R.drawable.ic_file_24)
             isPersistent = false
-            isVisible = NpuBridge.available
+            isVisible = npuActive
             setOnPreferenceClickListener {
                 npuTreePickerLauncher.launch(null)
                 true
@@ -288,7 +297,7 @@ class SettingsFragment: PreferenceFragmentCompat () {
         modelCategory.addPreference(npuModelPreference)
         updateNpuModelSummary()
 
-        // info action: download guidance
+        // info action: download guidance (applies to both engines)
         val modelInfo = Preference(context).apply {
             title = getString(R.string.pref_model_info_title)
             summary = getString(R.string.pref_model_info_summary)
