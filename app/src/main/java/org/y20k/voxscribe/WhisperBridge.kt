@@ -32,7 +32,7 @@ import java.io.IOException
 /*
  * WhisperBridge object
  */
-object WhisperBridge {
+object WhisperBridge : SpeechEngine {
 
     /* Define log tag */
     private val TAG: String = WhisperBridge::class.java.simpleName

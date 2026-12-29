@@ -35,6 +35,8 @@ object Keys {
     const val PREF_DICTIONARY_DISPLAY_NAME: String = "prefDictionaryDisplayName"
     const val PREF_PANEL_GESTURES: String = "prefPanelGestures"
     const val PREF_DOUBLE_TAP_ENTER_KEY: String = "prefDoubleTapEnterKey"
+    const val PREF_NPU_ENGINE: String = "prefNpuEngine"
+    const val PREF_NPU_VARIANT: String = "prefNpuVariant"
 
     // preference defaults
     const val DEFAULT_AUTO_DETECT_LANGUAGE: Boolean = false
@@ -42,6 +44,8 @@ object Keys {
     const val DEFAULT_DOUBLE_TAP_ENTER_KEY: Boolean = false
     const val DEFAULT_LANGUAGE_ONE: String = "en"
     const val DEFAULT_LANGUAGE_TWO: String = "de"
+    const val DEFAULT_NPU_ENGINE: String = STATE_NPU_ENGINE_CPU
+    const val DEFAULT_NPU_VARIANT: String = NPU_VARIANT_SMALL
 
     // curated list of Whisper-supported languages offered in the favourite-language pickers (ISO 639-1 codes)
     // edit this list to change which languages are selectable; display names are derived automatically via Locale
@@ -72,5 +76,13 @@ object Keys {
     const val STATE_THEME_FOLLOW_SYSTEM: String = "stateFollowSystem"
     const val STATE_THEME_LIGHT_MODE: String = "stateLightMode"
     const val STATE_THEME_DARK_MODE: String = "stateDarkMode"
+
+    // transcription engine states
+    const val STATE_NPU_ENGINE_CPU: String = "stateEngineCpu"
+    const val STATE_NPU_ENGINE_NPU: String = "stateEngineNpu"
+
+    // NPU model variants (precompiled-QNN-ONNX packages)
+    const val NPU_VARIANT_SMALL: String = "variantSmall"
+    const val NPU_VARIANT_TURBO: String = "variantTurbo"
 
 }

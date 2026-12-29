@@ -62,6 +62,14 @@ android {
             manifestPlaceholders["appLabel"] = "@string/app_name_debug"
         }
     }
+
+    packaging {
+        jniLibs {
+            // the QNN stack dlopens libQnnHtp.so and the HTP skel libraries by absolute path —
+            // they have to extract next to the app's native libs, not stay compressed in the APK
+            useLegacyPackaging = true
+        }
+    }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
@@ -76,4 +84,9 @@ dependencies {
     implementation(libs.androidx.preference)
     implementation(libs.kotlinx.coroutines.android)
     implementation(libs.material)
+    // NPU engine (optional at runtime): ONNX Runtime with the QNN execution provider +
+    // the Qualcomm QNN runtime (HTP stub/skel libraries). Prebuilt arm64 natives that
+    // must extract from the APK — see the packaging block below.
+    implementation("com.microsoft.onnxruntime:onnxruntime-android-qnn:1.27.0")
+    implementation("com.qualcomm.qti:qnn-runtime:2.48.0")
 }

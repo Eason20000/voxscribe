@@ -24,3 +24,14 @@ add_subdirectory(${WHISPER_ROOT} ${CMAKE_CURRENT_BINARY_DIR}/whisper.cpp)
 add_library(whisper_jni SHARED whisper_jni.cpp)
 find_library(log-lib log)
 target_link_libraries(whisper_jni whisper ${log-lib})
+
+# --- NPU engine: ONNX Runtime QNN EP on the Qualcomm Hexagon HTP ---
+# arm64-v8a only — the turbo (fp16) variant needs __fp16; x86_64 APKs simply
+# don't ship libnpu_jni.so, and the app falls back to the CPU engine there.
+if (ANDROID_ABI STREQUAL "arm64-v8a")
+    add_library(npu_jni SHARED npu/htp_whisper.cpp npu/whisper_mel.cpp)
+    target_include_directories(npu_jni PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/npu/ort/include)
+    target_compile_options(npu_jni PRIVATE -O3 -march=armv8.2-a+fp16)
+    find_library(android-lib android)
+    target_link_libraries(npu_jni ${log-lib} ${android-lib})
+endif()

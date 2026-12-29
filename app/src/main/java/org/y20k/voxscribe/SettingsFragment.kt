@@ -44,6 +44,7 @@ import kotlinx.coroutines.withContext
 import org.y20k.voxscribe.helpers.AppThemeHelper
 import org.y20k.voxscribe.helpers.DictionaryHelper
 import org.y20k.voxscribe.helpers.ModelHelper
+import org.y20k.voxscribe.helpers.NpuModelHelper
 import org.y20k.voxscribe.helpers.PreferencesHelper
 import java.util.Locale
 
@@ -63,6 +64,9 @@ class SettingsFragment: PreferenceFragmentCompat () {
     /* The dictionary file preference — its summary shows the currently picked dictionary or what is wrong with it */
     private lateinit var dictionaryFilePreference: Preference
 
+    /* The NPU model package preference — its summary reflects whether a complete package is installed */
+    private lateinit var npuModelPreference: Preference
+
     /* The warning banner (hosted in the activity layout) shown when no usable model is selected */
     private var warningBanner: View? = null
     private var warningText: TextView? = null
@@ -77,6 +81,12 @@ class SettingsFragment: PreferenceFragmentCompat () {
     private val dictionaryPickerLauncher: ActivityResultLauncher<Array<String>> =
         registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
             if (uri != null) onDictionaryPicked(uri)
+        }
+
+    /* Launches the Storage Access Framework tree picker for the NPU model package folder */
+    private val npuTreePickerLauncher: ActivityResultLauncher<Uri?> =
+        registerForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
+            if (uri != null) onNpuModelPicked(uri)
         }
 
     /* Overrides onCreatePreferences from PreferenceFragmentCompat */
@@ -230,6 +240,52 @@ class SettingsFragment: PreferenceFragmentCompat () {
         modelCategory.addPreference(modelFilePreference)
         updateModelSummary()
 
+        // transcription engine picker: CPU (whisper.cpp) or the Qualcomm Hexagon NPU — the NPU option
+        // only shows where the engine library is available on this architecture
+        val engineSelection: ListPreference = ListPreference(context).apply {
+            title = getString(R.string.pref_engine_title)
+            setIcon(R.drawable.ic_smartphone_24dp)
+            key = Keys.PREF_NPU_ENGINE
+            entries = arrayOf(getString(R.string.pref_engine_cpu), getString(R.string.pref_engine_npu))
+            entryValues = arrayOf(Keys.STATE_NPU_ENGINE_CPU, Keys.STATE_NPU_ENGINE_NPU)
+            setDefaultValue(Keys.DEFAULT_NPU_ENGINE)
+            isVisible = NpuBridge.available
+            setOnPreferenceChangeListener { _, newValue ->
+                // the variant row only applies while the NPU engine is selected
+                findPreference<ListPreference>(Keys.PREF_NPU_VARIANT)?.isVisible =
+                    NpuBridge.available && newValue == Keys.STATE_NPU_ENGINE_NPU
+                true
+            }
+        }
+        modelCategory.addPreference(engineSelection)
+
+        // NPU model variant: small (w8a16) or turbo (fp16) — must match the installed package
+        val npuVariant: ListPreference = ListPreference(context).apply {
+            title = getString(R.string.pref_npu_variant_title)
+            setIcon(R.drawable.ic_smartphone_24dp)
+            key = Keys.PREF_NPU_VARIANT
+            entries = arrayOf(getString(R.string.pref_npu_variant_small), getString(R.string.pref_npu_variant_turbo))
+            entryValues = arrayOf(Keys.NPU_VARIANT_SMALL, Keys.NPU_VARIANT_TURBO)
+            setDefaultValue(Keys.DEFAULT_NPU_VARIANT)
+            isVisible = NpuBridge.available && PreferencesHelper.loadNpuEngineEnabled()
+            summaryProvider = ListPreference.SimpleSummaryProvider.getInstance()
+        }
+        modelCategory.addPreference(npuVariant)
+
+        // NPU model package installer: picks the package folder and copies its four files into the app dir
+        npuModelPreference = Preference(context).apply {
+            title = getString(R.string.pref_npu_model_title)
+            setIcon(R.drawable.ic_file_24)
+            isPersistent = false
+            isVisible = NpuBridge.available
+            setOnPreferenceClickListener {
+                npuTreePickerLauncher.launch(null)
+                true
+            }
+        }
+        modelCategory.addPreference(npuModelPreference)
+        updateNpuModelSummary()
+
         // info action: download guidance
         val modelInfo = Preference(context).apply {
             title = getString(R.string.pref_model_info_title)
@@ -378,7 +434,16 @@ class SettingsFragment: PreferenceFragmentCompat () {
     private fun refreshModelState() {
         val context = requireContext().applicationContext
         viewLifecycleOwner.lifecycleScope.launch {
-            val state: ModelHelper.ModelState = withContext(Dispatchers.IO) { ModelHelper.checkModel(context) }
+            // with the NPU engine selected the CPU model file is irrelevant — gate on the installed package instead
+            val state: ModelHelper.ModelState = if (PreferencesHelper.loadNpuEngineEnabled() && NpuBridge.available) {
+                if (NpuModelHelper.installState(context) == NpuModelHelper.InstallState.INSTALLED) {
+                    ModelHelper.ModelState.VALID
+                } else {
+                    ModelHelper.ModelState.NOT_SELECTED
+                }
+            } else {
+                withContext(Dispatchers.IO) { ModelHelper.checkModel(context) }
+            }
             applyModelState(state)
         }
     }
@@ -498,6 +563,30 @@ class SettingsFragment: PreferenceFragmentCompat () {
         val displayName = queryDisplayName(uri) ?: uri.lastPathSegment.orEmpty()
         PreferencesHelper.saveModel(uri.toString(), displayName)
         updateModelSummary()
+    }
+
+    /* Handles an NPU model folder picked via SAF: copies the package files into the app dir (the ONNX
+       wrappers need real filesystem paths), then refreshes the summary — blocking I/O runs off the main thread */
+    private fun onNpuModelPicked(uri: Uri) {
+        val context = requireContext().applicationContext
+        viewLifecycleOwner.lifecycleScope.launch {
+            val installed: Boolean = NpuModelHelper.installFromTree(context, uri)
+            Toast.makeText(
+                context,
+                if (installed) R.string.toast_npu_model_installed else R.string.toast_npu_model_incomplete,
+                Toast.LENGTH_LONG
+            ).show()
+            updateNpuModelSummary()
+        }
+    }
+
+    /* Reflects the NPU package install state on the preference summary */
+    private fun updateNpuModelSummary() {
+        if (!::npuModelPreference.isInitialized) return
+        val installed: Boolean = NpuModelHelper.installState(requireContext().applicationContext) == NpuModelHelper.InstallState.INSTALLED
+        npuModelPreference.summary = getString(
+            if (installed) R.string.pref_npu_model_summary_installed else R.string.pref_npu_model_summary_missing
+        )
     }
 
     /* Handles a dictionary file picked via SAF: checks it off the main thread, then either stores it or rejects it (keeping the previous dictionary) */

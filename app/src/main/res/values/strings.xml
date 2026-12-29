@@ -121,4 +121,17 @@
     <string name="descr_punctuation_key_period">Insert a period</string>
     <string name="descr_punctuation_key_question">Insert a question mark</string>
     <string name="descr_punctuation_key_exclamation">Insert an exclamation mark</string>
+
+    <!-- NPU engine (Qualcomm Hexagon) — fork addition -->
+    <string name="pref_engine_title">Transcription engine</string>
+    <string name="pref_engine_cpu">CPU (whisper.cpp)</string>
+    <string name="pref_engine_npu">NPU (Qualcomm Hexagon)</string>
+    <string name="pref_npu_variant_title">NPU model variant</string>
+    <string name="pref_npu_variant_small">Small (w8a16, ~324 MB)</string>
+    <string name="pref_npu_variant_turbo">Turbo (fp16, ~2.1 GB)</string>
+    <string name="pref_npu_model_title">Install NPU model package</string>
+    <string name="pref_npu_model_summary_installed">NPU model package installed</string>
+    <string name="pref_npu_model_summary_missing">No NPU model package installed — pick the folder of a precompiled-QNN-ONNX package</string>
+    <string name="toast_npu_model_installed">NPU model package installed</string>
+    <string name="toast_npu_model_incomplete">Not a complete NPU model package — the folder needs encoder/decoder .onnx and _qairt_context.bin files</string>
 </resources>

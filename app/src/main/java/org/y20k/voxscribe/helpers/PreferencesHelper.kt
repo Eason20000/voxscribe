@@ -79,6 +79,21 @@ object PreferencesHelper {
         return sharedPreferences.getBoolean(Keys.PREF_DOUBLE_TAP_ENTER_KEY, Keys.DEFAULT_DOUBLE_TAP_ENTER_KEY)
     }
 
+    /* Loads the selected transcription engine state (CPU whisper.cpp or the Qualcomm NPU) */
+    fun loadNpuEngine(): String {
+        return sharedPreferences.getString(Keys.PREF_NPU_ENGINE, Keys.DEFAULT_NPU_ENGINE) ?: Keys.DEFAULT_NPU_ENGINE
+    }
+
+    /* Loads whether the NPU engine is selected */
+    fun loadNpuEngineEnabled(): Boolean {
+        return loadNpuEngine() == Keys.STATE_NPU_ENGINE_NPU
+    }
+
+    /* Loads the selected NPU model variant (small w8a16 or turbo fp16) */
+    fun loadNpuModelVariant(): String {
+        return sharedPreferences.getString(Keys.PREF_NPU_VARIANT, Keys.DEFAULT_NPU_VARIANT) ?: Keys.DEFAULT_NPU_VARIANT
+    }
+
     /* Loads whether automatic language detection is enabled */
     fun loadAutoDetectLanguage(): Boolean {
         return sharedPreferences.getBoolean(Keys.PREF_AUTO_DETECT_LANGUAGE, Keys.DEFAULT_AUTO_DETECT_LANGUAGE)

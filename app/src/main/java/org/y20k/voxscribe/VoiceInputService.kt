@@ -48,6 +48,7 @@ import kotlinx.coroutines.withContext
 import org.y20k.voxscribe.helpers.AppThemeHelper
 import org.y20k.voxscribe.helpers.DictionaryHelper
 import org.y20k.voxscribe.helpers.ModelHelper
+import org.y20k.voxscribe.helpers.NpuModelHelper
 import org.y20k.voxscribe.helpers.PreferencesHelper
 import org.y20k.voxscribe.helpers.RecorderHelper
 import org.y20k.voxscribe.ui.InputViewLayoutHolder
@@ -218,8 +219,9 @@ class VoiceInputService: InputMethodService () {
     override fun onDestroy() {
         super.onDestroy()
         serviceScope.cancel()
-        // free the resident native model — releaseAsync queues on the whisper dispatcher, so it waits out any in-flight transcription
+        // free the resident native models — releaseAsync queues on each engine's dispatcher, so it waits out any in-flight transcription
         WhisperBridge.releaseAsync()
+        NpuBridge.releaseAsync()
     }
 
 
@@ -461,11 +463,11 @@ class VoiceInputService: InputMethodService () {
         try {
             // loads lazily on first use, reuses the resident model, reloads if the picked model changed;
             // false means the model is no longer usable — handled in the else branch below
-            if (WhisperBridge.ensureModelLoaded(this)) {
+            if (speechEngine().ensureModelLoaded(this)) {
                 // read fresh for every dictation, the file can change any time — without a usable one there are no entries
                 val dictionary: DictionaryHelper.Dictionary = withContext(Dispatchers.IO) { DictionaryHelper.readDictionary(this@VoiceInputService) }
                 // null (auto mode) enables whisper's auto-detection; otherwise the active favourite ISO code
-                val transcript: String? = WhisperBridge.transcribe(samples, resolveTranscriptionLanguage(), dictionary.entries)
+                val transcript: String? = speechEngine().transcribe(samples, resolveTranscriptionLanguage(), dictionary.entries)
                 if (transcript != null) {
                     recognizedNothing = !commitTranscript(transcript)
                     dictionaryUnused = !recognizedNothing && isDictionaryFaulty(dictionary)
@@ -497,6 +499,13 @@ class VoiceInputService: InputMethodService () {
     /* Resolves the transcription language: null (auto-detect) in auto mode, else the active favourite ISO code */
     private fun resolveTranscriptionLanguage(): String? {
         return if (PreferencesHelper.loadAutoDetectLanguage()) null else activeLanguageCode ?: PreferencesHelper.loadLanguageOne()
+    }
+
+    /* Returns the transcription engine selected in settings — the NPU engine only where its library is
+       available on this architecture; an uninstalled NPU package fails in ensureModelLoaded and shows the
+       model warning, so the CPU engine stays the universal fallback */
+    private fun speechEngine(): SpeechEngine {
+        return if (PreferencesHelper.loadNpuEngineEnabled() && NpuBridge.available) NpuBridge else WhisperBridge
     }
 
 
@@ -826,10 +835,15 @@ class VoiceInputService: InputMethodService () {
             // permission has priority and owns the banner; only check the model once the mic permission is granted
             if (hasRecordAudioPermission()) {
                 serviceScope.launch {
-                    val state: ModelHelper.ModelState = withContext(Dispatchers.IO) { ModelHelper.checkModel(this@VoiceInputService) }
+                    // with the NPU engine selected the CPU model file is irrelevant — gate on the installed package instead
+                    val modelUsableNow: Boolean = if (PreferencesHelper.loadNpuEngineEnabled() && NpuBridge.available) {
+                        NpuModelHelper.installState(this@VoiceInputService) == NpuModelHelper.InstallState.INSTALLED
+                    } else {
+                        withContext(Dispatchers.IO) { ModelHelper.checkModel(this@VoiceInputService) } == ModelHelper.ModelState.VALID
+                    }
                     // a permission revoke during the off-main check hands the banner back to permission handling
                     if (hasRecordAudioPermission()) {
-                        modelUsable = state == ModelHelper.ModelState.VALID
+                        modelUsable = modelUsableNow
                         if (modelUsable) {
                             layoutHolder.warningBanner.visibility = View.GONE
                         } else {

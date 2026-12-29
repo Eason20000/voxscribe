@@ -4,6 +4,13 @@
 
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
 
+    <!-- NPU engine: the FastRPC transport to the compute DSP is a vendor library that
+         Android 12+ hides from the app's linker namespace unless declared here — without
+         this line every HTP call fails with a misleading QNN_DEVICE_ERROR_INVALID_CONFIG -->
+    <uses-native-library
+        android:name="libcdsprpc.so"
+        android:required="false" />
+
     <application
         android:name=".Voxscribe"
         android:allowBackup="true"
