@@ -72,7 +72,7 @@ android {
         debug {
             applicationIdSuffix = ".debug"
             manifestPlaceholders["appLabel"] = "@string/app_name_debug"
-            signingConfigs.findByName("stableDebug")?.takeIf { it.storeFile.exists() }?.let { signingConfig = it }
+            signingConfigs.findByName("stableDebug")?.takeIf { it.storeFile?.exists() == true }?.let { signingConfig = it }
         }
     }
 
