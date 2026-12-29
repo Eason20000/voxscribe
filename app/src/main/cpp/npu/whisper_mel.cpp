@@ -89,6 +89,10 @@ Java_org_y20k_voxscribe_NpuBridge_nativeMelInit(JNIEnv* env, jobject,
         g_filters.clear();
         return JNI_FALSE;
     }
+    // copy the filter floats out of the byte array into the filterbank (the POC's fread equivalent) —
+    // without this the filterbank stays all-zero and every mel frame collapses to a constant
+    memcpy(g_filters.data(), arr, g_filters.size() * sizeof(float));
+    env->ReleaseByteArrayElements(jFilters, arr, JNI_ABORT);
     for (int i = 0; i < N_FFT; i++)
         g_hann[i] = 0.5f * (1.0f - cosf(2.0f * (float)M_PI * i / N_FFT));
     return JNI_TRUE;
