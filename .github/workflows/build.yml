@@ -26,6 +26,15 @@ jobs:
 
       - uses: gradle/actions/setup-gradle@v4
 
+      - name: Decode stable debug keystore
+        env:
+          STABLE_DEBUG_KEYSTORE: ${{ secrets.STABLE_DEBUG_KEYSTORE }}
+        run: |
+          if [ -n "$STABLE_DEBUG_KEYSTORE" ]; then
+            echo "$STABLE_DEBUG_KEYSTORE" | base64 -d > "$GITHUB_WORKSPACE/stable-debug.keystore"
+            echo "DEBUG_KEYSTORE_FILE=$GITHUB_WORKSPACE/stable-debug.keystore" >> "$GITHUB_ENV"
+          fi
+
       - name: Build
         run: ./gradlew assembleDebug --stacktrace
 

@@ -51,6 +51,18 @@ android {
         }
     }
 
+    // stable debug signing: CI provides the keystore from the STABLE_DEBUG_KEYSTORE secret
+    // (decoded into DEBUG_KEYSTORE_FILE) so consecutive debug builds stay update-compatible;
+    // without the file, Gradle's default debug signing applies
+    signingConfigs {
+        create("stableDebug") {
+            storeFile = file(System.getenv("DEBUG_KEYSTORE_FILE") ?: "stable-debug.keystore")
+            storePassword = "android"
+            keyAlias = "androiddebugkey"
+            keyPassword = "android"
+        }
+    }
+
     buildTypes {
         release {
             optimization {
@@ -60,6 +72,7 @@ android {
         debug {
             applicationIdSuffix = ".debug"
             manifestPlaceholders["appLabel"] = "@string/app_name_debug"
+            signingConfigs.findByName("stableDebug")?.takeIf { it.storeFile.exists() }?.let { signingConfig = it }
         }
     }
 
