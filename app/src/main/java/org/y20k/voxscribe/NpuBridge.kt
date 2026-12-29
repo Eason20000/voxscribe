@@ -230,10 +230,10 @@ object NpuBridge : SpeechEngine {
     private fun loadLanguageTokens(context: Context): Map<String, Int> {
         languageTokensCache?.let { return it }
         val tokens: Map<String, Int> = context.assets.open("npu/lang_tokens.json").use { stream ->
-            val object: JSONObject = JSONObject(String(stream.readBytes(), Charsets.UTF_8))
-            val map: HashMap<String, Int> = HashMap(object.length())
-            for (code in object.keys()) {
-                map[code] = object.getInt(code)
+            val json: JSONObject = JSONObject(String(stream.readBytes(), Charsets.UTF_8))
+            val map: HashMap<String, Int> = HashMap(json.length())
+            for (code in json.keys()) {
+                map[code] = json.getInt(code)
             }
             map
         }

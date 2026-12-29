@@ -93,7 +93,7 @@ object NpuModelHelper {
         try {
             context.contentResolver.takePersistableUriPermission(treeUri, Intent.FLAG_GRANT_READ_URI_PERMISSION)
             val treeDocumentId: String = DocumentsContract.getTreeDocumentId(treeUri) ?: return@withContext false
-            val childrenUri: Uri = DocumentsContract.buildChildDocumentsUriFromTree(treeUri, treeDocumentId)
+            val childrenUri: Uri = DocumentsContract.buildChildDocumentsUriUsingTree(treeUri, treeDocumentId)
             val found: HashMap<String, Uri> = HashMap()
             context.contentResolver.query(
                 childrenUri,

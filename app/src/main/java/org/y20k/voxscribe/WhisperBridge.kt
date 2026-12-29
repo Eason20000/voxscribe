@@ -68,7 +68,7 @@ object WhisperBridge : SpeechEngine {
 
 
     /* Ensures a native context for the stored model: reuses the resident one, reloads when the picked model changed, loads lazily on first use */
-    suspend fun ensureModelLoaded(context: Context): Boolean = withContext(whisperDispatcher) {
+    override suspend fun ensureModelLoaded(context: Context): Boolean = withContext(whisperDispatcher) {
         val storedUri: String = PreferencesHelper.loadModelUri()
         if (storedUri.isEmpty()) {
             // no model selected — drop any resident context and report failure
@@ -106,7 +106,7 @@ object WhisperBridge : SpeechEngine {
 
 
     /* Transcribes the given 16 kHz mono samples — language is an ISO 639-1 code, null or "auto" enables auto-detection; words go to whisper as a prompt, so that it prefers their spelling */
-    suspend fun transcribe(samples: FloatArray, language: String?, words: List<String>): String? = withContext(whisperDispatcher) {
+    override suspend fun transcribe(samples: FloatArray, language: String?, words: List<String>): String? = withContext(whisperDispatcher) {
         if (contextPtr == 0L) {
             Log.e(TAG, "Unable to transcribe: no model loaded.")
             null
@@ -137,7 +137,7 @@ object WhisperBridge : SpeechEngine {
 
 
     /* Releases the native whisper context (suspend — resumes on whisperDispatcher) */
-    suspend fun release() = withContext(whisperDispatcher) {
+    override suspend fun release() = withContext(whisperDispatcher) {
         if (contextPtr != 0L) {
             releaseContext()
             Log.i(TAG, "Model released.")
@@ -146,7 +146,7 @@ object WhisperBridge : SpeechEngine {
 
 
     /* Releases the native context from a service's onDestroy — queued on whisperDispatcher after any in-flight work, so it never frees a context mid-transcription */
-    fun releaseAsync() {
+    override fun releaseAsync() {
         engineScope.launch { release() }
     }
 

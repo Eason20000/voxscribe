@@ -38,6 +38,14 @@ object Keys {
     const val PREF_NPU_ENGINE: String = "prefNpuEngine"
     const val PREF_NPU_VARIANT: String = "prefNpuVariant"
 
+    // transcription engine states
+    const val STATE_NPU_ENGINE_CPU: String = "stateEngineCpu"
+    const val STATE_NPU_ENGINE_NPU: String = "stateEngineNpu"
+
+    // NPU model variants (precompiled-QNN-ONNX packages)
+    const val NPU_VARIANT_SMALL: String = "variantSmall"
+    const val NPU_VARIANT_TURBO: String = "variantTurbo"
+
     // preference defaults
     const val DEFAULT_AUTO_DETECT_LANGUAGE: Boolean = false
     const val DEFAULT_PANEL_GESTURES: Boolean = true
@@ -76,13 +84,5 @@ object Keys {
     const val STATE_THEME_FOLLOW_SYSTEM: String = "stateFollowSystem"
     const val STATE_THEME_LIGHT_MODE: String = "stateLightMode"
     const val STATE_THEME_DARK_MODE: String = "stateDarkMode"
-
-    // transcription engine states
-    const val STATE_NPU_ENGINE_CPU: String = "stateEngineCpu"
-    const val STATE_NPU_ENGINE_NPU: String = "stateEngineNpu"
-
-    // NPU model variants (precompiled-QNN-ONNX packages)
-    const val NPU_VARIANT_SMALL: String = "variantSmall"
-    const val NPU_VARIANT_TURBO: String = "variantTurbo"
 
 }
