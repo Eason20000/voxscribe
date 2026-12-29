@@ -1,12 +1,23 @@
-# Builds the debug APKs (arm64-v8a + x86_64) on every push to main.
-# The ubuntu runner ships the Android SDK, NDK and CMake, so there is
-# nothing to install here — checkout, build, upload.
-name: Build
+# Builds the debug APKs (arm64-v8a + x86_64).
+#
+# Runs as a CI check on every push to main, and is reusable via workflow_call so
+# release.yml can rebuild the tagged commit and attach it to the release (the same
+# reusable-build + publish-to-release pattern as the lattice/prelude projects).
+#
+# The ubuntu runner ships the Android SDK, NDK and CMake, so there is nothing to
+# install here — checkout, build, package, upload.
+name: build
 
 on:
   push:
     branches: [main]
   workflow_dispatch:
+  workflow_call:
+    inputs:
+      version:
+        description: "Version suffix for artifact names, e.g. -v1.2.0 (empty for plain names)"
+        type: string
+        default: ""
 
 permissions:
   contents: read
@@ -26,6 +37,8 @@ jobs:
 
       - uses: gradle/actions/setup-gradle@v4
 
+      # Stable debug signing so consecutive APKs stay update-compatible; without
+      # the secret Gradle falls back to its default (per-run) debug keystore.
       - name: Decode stable debug keystore
         env:
           STABLE_DEBUG_KEYSTORE: ${{ secrets.STABLE_DEBUG_KEYSTORE }}
@@ -38,8 +51,23 @@ jobs:
       - name: Build
         run: ./gradlew assembleDebug --stacktrace
 
+      # Rename the per-ABI APKs with the optional version suffix and emit a
+      # .sha256 next to each, so release assets are self-describing and verifiable.
+      - name: Package artifacts
+        run: |
+          set -euo pipefail
+          SUFFIX="${{ inputs.version }}"
+          mkdir -p dist
+          for apk in app/build/outputs/apk/debug/app-*-debug.apk; do
+            abi=$(basename "$apk" | sed -E 's/^app-(.*)-debug\.apk$/\1/')
+            cp "$apk" "dist/voxscribe${SUFFIX}-${abi}.apk"
+          done
+          cd dist
+          for f in *.apk; do sha256sum "$f" > "$f.sha256"; done
+          ls -la
+
       - uses: actions/upload-artifact@v4
         with:
-          name: voxscribe-debug
-          path: app/build/outputs/apk/debug/*.apk
+          name: voxscribe-apk
+          path: dist/*
           if-no-files-found: error

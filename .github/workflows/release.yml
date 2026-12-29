@@ -1,0 +1,36 @@
+# Publishes a GitHub Release: when a release is published, rebuild the tagged
+# commit with build.yml (version = the tag name) and attach the APKs + sha256
+# checksums to the release. Mirrors the lattice/prelude release pattern.
+name: release
+
+on:
+  release:
+    types: [published]
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    uses: ./.github/workflows/build.yml
+    with:
+      version: -${{ github.event.release.tag_name }}
+    # build.yml decodes STABLE_DEBUG_KEYSTORE to sign the APKs; inherit passes the
+    # repo secrets through to the reusable workflow so release APKs stay update-compatible.
+    secrets: inherit
+
+  publish:
+    needs: [build]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          merge-multiple: true
+          path: dist
+
+      - name: Upload to release
+        uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            dist/*.apk
+            dist/*.sha256
